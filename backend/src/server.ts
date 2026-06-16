@@ -2,7 +2,7 @@ import cors from 'cors'
 import express, { type ErrorRequestHandler } from 'express'
 import { ZodError } from 'zod'
 import { config } from './config'
-import { initDb } from './db'
+import { dbReady, initDb } from './db'
 import { authRouter } from './auth/auth.routes'
 import { tenderRouter } from './tenders/tender.routes'
 
@@ -12,22 +12,56 @@ app.use(cors({ origin: true }))
 app.use(express.json({ limit: '25mb' }))
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true })
+  if (!dbReady) {
+    res.status(503).json({ ok: false, ready: false })
+    return
+  }
+
+  res.json({ ok: true, ready: true })
+})
+
+app.use('/api', (_req, res, next) => {
+  if (!dbReady) {
+    res.status(503).json({ message: 'Database is initializing' })
+    return
+  }
+
+  next()
 })
 
 app.use('/api/auth', authRouter)
 app.use('/api/tenders', tenderRouter)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  console.error('API error:', error)
+
   if (error instanceof ZodError) {
     res.status(400).json({ message: 'Validation error', issues: error.issues })
     return
   }
 
   const statusCode = Number(error.statusCode ?? 500)
-  res.status(statusCode).json({
+  const payload: Record<string, unknown> = {
     message: statusCode === 500 ? 'Internal server error' : error.message,
-  })
+  }
+
+  if (statusCode === 500 && error instanceof Error) {
+    const pgError = error as Error & {
+      code?: string
+      detail?: string
+      table?: string
+      column?: string
+      constraint?: string
+    }
+
+    if (pgError.code) payload.code = pgError.code
+    if (pgError.detail) payload.detail = pgError.detail
+    if (pgError.table) payload.table = pgError.table
+    if (pgError.column) payload.column = pgError.column
+    if (pgError.constraint) payload.constraint = pgError.constraint
+  }
+
+  res.status(statusCode).json(payload)
 }
 
 app.use(errorHandler)

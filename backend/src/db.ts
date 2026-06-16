@@ -5,6 +5,8 @@ export const pool = new Pool({
   connectionString: config.databaseUrl,
 })
 
+export let dbReady = false
+
 const seedChecklist = [
   { id: 'seed-check-1', title: 'Подготовить заявку', checked: true },
   { id: 'seed-check-2', title: 'Проверить документы', checked: false },
@@ -162,4 +164,6 @@ export async function initDb() {
       1
     WHERE NOT EXISTS (SELECT 1 FROM tenders);
   `, [JSON.stringify(seedChecklist)])
+
+  dbReady = true
 }
