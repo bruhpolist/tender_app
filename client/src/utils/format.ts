@@ -1,7 +1,7 @@
-export const formatCurrency = (value: number) =>
+export const formatCurrency = (value: number, currency: 'RUB' | 'BYN' = 'RUB') =>
   new Intl.NumberFormat('ru-RU', {
     style: 'currency',
-    currency: 'RUB',
+    currency,
     maximumFractionDigits: 0,
   }).format(value)
 

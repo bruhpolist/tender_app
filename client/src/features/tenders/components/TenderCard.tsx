@@ -128,8 +128,8 @@ function TenderCardView({
       </div>
       <button className="w-full text-left" type="button" onClick={onOpen}>
         <div className="grid grid-cols-2 gap-3">
-          <Metric label="Заявлено" value={formatCurrency(tender.declaredPrice)} />
-          <Metric label="Наша цена" value={formatCurrency(tender.ourPrice)} />
+          <Metric label="Заявлено" value={formatCurrency(tender.declaredPrice, 'BYN')} />
+          <Metric label="Наша цена" value={formatCurrency(tender.ourPrice, 'BYN')} />
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--text-soft)' }}>
           <span className="inline-flex items-center gap-2">

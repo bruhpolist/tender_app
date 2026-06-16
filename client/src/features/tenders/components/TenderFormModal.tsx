@@ -259,7 +259,7 @@ export function TenderFormModal({
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <section className="surface-card-strong rounded-[1.15rem] p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-primary font-semibold">Чек-лист</h3>
+              <h3 className="text-primary font-semibold">Чек-лист документации</h3>
               <button
                 className="btn-secondary rounded-xl px-3 py-1 text-sm font-semibold"
                 type="button"

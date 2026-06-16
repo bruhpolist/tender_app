@@ -29,7 +29,26 @@ export const tenderPayloadSchema = z.object({
   position: z.number().int().optional(),
 })
 
-export const tenderPatchSchema = tenderPayloadSchema.partial()
+export const tenderPatchSchema = z.object({
+  customer: z.string().min(1).optional(),
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  submissionMethod: z.string().trim().optional(),
+  title: z.string().min(1).optional(),
+  declaredPrice: z.number().nonnegative().optional(),
+  preferredPrice: z.number().nonnegative().optional(),
+  ourPrice: z.number().nonnegative().optional(),
+  documents: z.string().optional(),
+  tenderUrl: z.string().trim().optional(),
+  technicalProposal: z.string().optional(),
+  reduction: z.boolean().optional(),
+  isReady: z.boolean().optional(),
+  documentsReady: z.boolean().optional(),
+  status: tenderStatusSchema.optional(),
+  description: z.string().optional(),
+  implementationDeadline: z.string().trim().optional(),
+  checklist: z.array(checklistItemSchema).optional(),
+  position: z.number().int().optional(),
+})
 
 export const reorderSchema = z.object({
   status: tenderStatusSchema,

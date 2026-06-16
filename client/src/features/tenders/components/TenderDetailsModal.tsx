@@ -68,7 +68,7 @@ export function TenderDetailsModal({
 
     try {
       const saved = await updateTender({ id: tender.id, patch: { checklist } }).unwrap()
-      onTenderChange(saved)
+      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
       onTenderChange(tender)
     }
@@ -80,7 +80,7 @@ export function TenderDetailsModal({
 
     try {
       const saved = await updateTender({ id: tender.id, patch: { isReady } }).unwrap()
-      onTenderChange(saved)
+      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
       onTenderChange(tender)
     }
@@ -92,7 +92,7 @@ export function TenderDetailsModal({
 
     try {
       const saved = await updateTender({ id: tender.id, patch: { documentsReady } }).unwrap()
-      onTenderChange(saved)
+      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
       onTenderChange(tender)
     }
@@ -169,13 +169,13 @@ export function TenderDetailsModal({
               <InfoRow label="Способ подачи" value={tender.submissionMethod || 'Не указано'} />
               <InfoRow
                 label="Заявленная стоимость"
-                value={tender.declaredPrice > 0 ? formatCurrency(tender.declaredPrice) : 'Не указана'}
+                value={tender.declaredPrice > 0 ? formatCurrency(tender.declaredPrice, 'BYN') : 'Не указана'}
               />
               <InfoRow
                 label="Предпочтительная стоимость"
-                value={tender.preferredPrice > 0 ? formatCurrency(tender.preferredPrice) : 'Не указана'}
+                value={tender.preferredPrice > 0 ? formatCurrency(tender.preferredPrice, 'BYN') : 'Не указана'}
               />
-              <InfoRow label="Наша стоимость" value={formatCurrency(tender.ourPrice)} />
+              <InfoRow label="Наша стоимость" value={formatCurrency(tender.ourPrice, 'BYN')} />
               <InfoRow
                 label="Ссылка на тендер"
                 value={
@@ -205,7 +205,7 @@ export function TenderDetailsModal({
             <section className="surface-card-strong rounded-[1.15rem] p-4">
               <h3 className="text-primary mb-3 flex items-center gap-2 font-semibold">
                 <Check size={18} />
-                Чек-лист
+                Чек-лист документации
               </h3>
               <div className="space-y-2">
                 {tender.checklist.map((item) => (
