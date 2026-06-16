@@ -162,7 +162,7 @@ export function TenderFormModal({
 
   return (
     <ModalFrame title={mode === 'create' ? 'Добавить тендер' : 'Редактировать тендер'} onClose={onClose}>
-      <form className="max-h-[calc(92vh-73px)] overflow-y-auto p-5" onSubmit={handleSubmit}>
+      <form className="max-h-[calc(87vh-73px)] overflow-y-auto p-5" onSubmit={handleSubmit}>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Заказчик">
             <input
