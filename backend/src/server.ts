@@ -32,13 +32,37 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
 
 app.use(errorHandler)
 
-initDb()
-  .then(() => {
-    app.listen(config.port, () => {
-      console.log(`Tender API is running on http://localhost:${config.port}`)
-    })
+const startServer = () => {
+  app.listen(config.port, () => {
+    console.log(`Tender API is running on http://localhost:${config.port}`)
   })
-  .catch((error) => {
-    console.error('Failed to initialize database', error)
-    process.exit(1)
-  })
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function initializeDatabaseWithRetry() {
+  const maxAttempts = 10
+  const delayMs = 3000
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await initDb()
+      console.log('Database initialized successfully')
+      return
+    } catch (error) {
+      console.error(`Failed to initialize database (attempt ${attempt}/${maxAttempts})`, error)
+      if (attempt === maxAttempts) {
+        throw error
+      }
+
+      await sleep(delayMs)
+    }
+  }
+}
+
+startServer()
+
+void initializeDatabaseWithRetry().catch((error) => {
+  console.error('Database initialization failed after retries', error)
+  process.exit(1)
+})
