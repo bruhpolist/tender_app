@@ -9,6 +9,7 @@ import {
   useUpdateTenderMutation,
   useUploadAttachmentMutation,
 } from '../../../services/tendersApi'
+import { apiUrl } from '../../../services/apiConfig'
 import type { Tender, TenderFormValues } from '../../../types/tender'
 import { fileToBase64, formatFileSize } from '../../../utils/files'
 import {
@@ -379,7 +380,7 @@ export function TenderFormModal({
                     <div className="flex gap-2">
                       <a
                         className="btn-secondary inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold"
-                        href={`/api/tenders/${tender?.id}/attachments/${attachment.id}/download`}
+                        href={apiUrl(`/api/tenders/${tender?.id}/attachments/${attachment.id}/download`)}
                         target="_blank"
                         rel="noreferrer"
                       >

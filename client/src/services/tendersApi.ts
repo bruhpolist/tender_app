@@ -10,6 +10,7 @@ import type {
   TenderStatus,
 } from '../types/tender'
 import { getAuthToken } from './authToken'
+import { apiBase } from './apiConfig'
 
 type ReorderPayload = {
   status: TenderStatus
@@ -26,7 +27,7 @@ type TechnicalProposalMode = 'base' | 'keyPoints'
 export const tendersApi = createApi({
   reducerPath: 'tendersApi',
   baseQuery: fetchBaseQuery({
-    baseUrl: '/api',
+    baseUrl: `${apiBase}/api`,
     prepareHeaders: (headers) => {
       const token = getAuthToken()
       if (token) {

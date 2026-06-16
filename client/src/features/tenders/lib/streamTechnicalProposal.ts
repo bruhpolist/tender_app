@@ -1,4 +1,5 @@
 import { getAuthToken } from '../../../services/authToken'
+import { apiUrl } from '../../../services/apiConfig'
 
 export type TechnicalProposalMode = 'base' | 'keyPoints'
 
@@ -18,17 +19,14 @@ export async function streamTechnicalProposal({
   onChunk,
 }: StreamTechnicalProposalParams) {
   const token = getAuthToken()
-  const response = await fetch(
-    `/api/tenders/${tenderId}/technical-proposal/generate/stream`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ mode }),
+  const response = await fetch(apiUrl(`/api/tenders/${tenderId}/technical-proposal/generate/stream`), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-  )
+    body: JSON.stringify({ mode }),
+  })
 
   if (!response.ok) {
     throw new Error(await readErrorMessage(response))
