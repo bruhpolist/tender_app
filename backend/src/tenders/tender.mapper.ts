@@ -1,0 +1,65 @@
+import type { QueryResultRow } from 'pg'
+
+function mapDateOnly(value: unknown) {
+  if (value instanceof Date) {
+    const year = value.getFullYear()
+    const month = String(value.getMonth() + 1).padStart(2, '0')
+    const day = String(value.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  return String(value).slice(0, 10)
+}
+
+export function mapTender(row: QueryResultRow) {
+  return {
+    id: row.id,
+    customer: row.customer,
+    deadline: mapDateOnly(row.deadline),
+    submissionMethod: row.submission_method ?? '',
+    title: row.title,
+    declaredPrice: Number(row.declared_price),
+    preferredPrice: Number(row.preferred_price ?? 0),
+    ourPrice: Number(row.our_price),
+    documents: row.documents,
+    tenderUrl: row.tender_url ?? '',
+    technicalProposal: row.technical_proposal ?? '',
+    reduction: row.reduction,
+    isReady: Boolean(row.is_ready),
+    documentsReady: Boolean(row.documents_ready),
+    status: row.status,
+    description: row.description,
+    implementationDeadline: row.implementation_deadline ?? '',
+    checklist: row.checklist,
+    position: row.position,
+    isBookmarked: Boolean(row.is_bookmarked),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function mapComment(row: QueryResultRow) {
+  return {
+    id: row.id,
+    tenderId: row.tender_id,
+    body: row.body,
+    author: {
+      id: row.user_id,
+      email: row.email,
+      nickname: row.nickname,
+    },
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+export function mapAttachment(row: QueryResultRow) {
+  return {
+    id: row.id,
+    tenderId: row.tender_id,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    size: Number(row.file_size),
+    createdAt: row.created_at,
+  }
+}

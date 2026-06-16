@@ -1,0 +1,56 @@
+import { z } from 'zod'
+
+export const checklistItemSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  checked: z.boolean(),
+})
+
+export const tenderStatusSchema = z.enum(['active', 'archived'])
+
+export const tenderPayloadSchema = z.object({
+  customer: z.string().min(1),
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  submissionMethod: z.string().trim().default(''),
+  title: z.string().min(1),
+  declaredPrice: z.number().nonnegative(),
+  preferredPrice: z.number().nonnegative().default(0),
+  ourPrice: z.number().nonnegative(),
+  documents: z.string().default(''),
+  tenderUrl: z.string().trim().default(''),
+  technicalProposal: z.string().default(''),
+  reduction: z.boolean(),
+  isReady: z.boolean().default(false),
+  documentsReady: z.boolean().default(false),
+  status: tenderStatusSchema.default('active'),
+  description: z.string().default(''),
+  implementationDeadline: z.string().trim().default(''),
+  checklist: z.array(checklistItemSchema).default([]),
+  position: z.number().int().optional(),
+})
+
+export const tenderPatchSchema = tenderPayloadSchema.partial()
+
+export const reorderSchema = z.object({
+  status: tenderStatusSchema,
+  ids: z.array(z.string().uuid()),
+})
+
+export const checklistSchema = z.object({
+  checklist: z.array(checklistItemSchema),
+})
+
+export const commentSchema = z.object({
+  body: z.string().trim().min(1).max(2000),
+})
+
+export const attachmentUploadSchema = z.object({
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().default('application/octet-stream'),
+  size: z.number().int().positive().max(20 * 1024 * 1024),
+  dataBase64: z.string().min(1),
+})
+
+export const technicalProposalGenerationSchema = z.object({
+  mode: z.enum(['base', 'keyPoints']),
+})

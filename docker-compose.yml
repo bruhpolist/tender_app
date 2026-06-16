@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tender-board-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tender_board
+      POSTGRES_USER: tender
+      POSTGRES_PASSWORD: tender
+    ports:
+      - "5433:5432"
+    volumes:
+      - tender_board_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tender -d tender_board"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tender_board_pgdata:
