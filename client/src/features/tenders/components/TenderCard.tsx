@@ -64,7 +64,7 @@ function TenderCardView({
   return (
     <article
       className={clsx(
-        'surface-card animate-card-enter rounded-[1.15rem] p-4 text-left transition hover:-translate-y-1 hover:shadow-md',
+        'surface-card animate-card-enter flex h-full flex-col rounded-[1.15rem] p-4 text-left transition hover:-translate-y-1 hover:shadow-md',
         workflowStatus === 'awaiting_result' || workflowStatus === 'completed'
           ? 'tender-card--submitted'
           : workflowStatus === 'ready_to_submit'
@@ -147,12 +147,12 @@ function TenderCardView({
           )}
         </div>
       </div>
-      <button className="w-full text-left" type="button" onClick={onOpen}>
-        <div className="grid grid-cols-2 gap-3">
+      <button className="flex flex-1 flex-col text-left" type="button" onClick={onOpen}>
+        <div className="mt-auto grid grid-cols-2 gap-3">
           <Metric label="Заявлено" value={formatCurrency(tender.declaredPrice, 'BYN')} />
           <Metric label="Наша цена" value={formatCurrency(tender.ourPrice, 'BYN')} />
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--text-soft)' }}>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--text-soft)' }}>
           <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
             <CalendarDays size={16} />
             {formatDate(tender.deadline)}
@@ -179,6 +179,7 @@ export function TenderCard(props: TenderCardProps) {
   return (
     <div
       ref={setNodeRef}
+      className="h-full"
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
