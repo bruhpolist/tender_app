@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   useAddBookmarkMutation,
   useArchiveTenderMutation,
+  useDeleteTenderMutation,
   useGetTendersQuery,
   useRemoveBookmarkMutation,
   useReorderTendersMutation,
@@ -27,6 +28,7 @@ export function TenderPage({ user }: TenderPageProps) {
   const { data = [], isLoading, isError, refetch } = useGetTendersQuery()
   const [archiveTender, archiveState] = useArchiveTenderMutation()
   const [restoreTender, restoreState] = useRestoreTenderMutation()
+  const [deleteTender, deleteState] = useDeleteTenderMutation()
   const [reorderTenders] = useReorderTendersMutation()
   const [addBookmark] = useAddBookmarkMutation()
   const [removeBookmark] = useRemoveBookmarkMutation()
@@ -70,6 +72,16 @@ export function TenderPage({ user }: TenderPageProps) {
     await addBookmark(tender.id).unwrap()
   }
 
+  const handleDelete = async (tender: Tender) => {
+    const confirmed = window.confirm('Удалить тендер? Это действие нельзя отменить.')
+    if (!confirmed) return
+
+    await deleteTender(tender.id).unwrap()
+    if (selectedTender?.id === tender.id) {
+      setSelectedTender(null)
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <TenderPageHeader onCreateTender={() => setFormMode('create')} />
@@ -80,12 +92,13 @@ export function TenderPage({ user }: TenderPageProps) {
         tenders={visibleTenders}
         isLoading={isLoading}
         isError={isError}
-        isArchiveMutating={archiveState.isLoading || restoreState.isLoading}
+        isArchiveMutating={archiveState.isLoading || restoreState.isLoading || deleteState.isLoading}
         canBookmark={Boolean(user)}
         onTabChange={setTab}
         onCreateTender={() => setFormMode('create')}
         onOpenTender={setSelectedTender}
         onArchiveTender={(tender) => void handleArchive(tender)}
+        onDeleteTender={(tender) => void handleDelete(tender)}
         onToggleBookmark={(tender) => void handleToggleBookmark(tender)}
         onRetry={() => void refetch()}
         onReorder={(status, ids) => void reorderTenders({ status, ids })}
@@ -103,6 +116,7 @@ export function TenderPage({ user }: TenderPageProps) {
           onEdit={() => setFormMode('edit')}
           onTenderChange={setSelectedTender}
           onArchive={() => void handleDetailsArchive(selectedTender)}
+          onDeleted={() => setSelectedTender(null)}
         />
       )}
 

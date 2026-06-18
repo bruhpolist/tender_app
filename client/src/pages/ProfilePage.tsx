@@ -153,6 +153,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
           onEdit={() => setIsEditOpen(true)}
           onTenderChange={setSelectedTender}
           onArchive={() => void handleArchive(selectedTender)}
+          onDeleted={() => setSelectedTender(null)}
         />
       )}
 

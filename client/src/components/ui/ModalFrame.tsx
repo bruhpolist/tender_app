@@ -6,10 +6,11 @@ import { X } from 'lucide-react'
 type ModalFrameProps = {
   title: string
   children: ReactNode
+  headerActions?: ReactNode
   onClose: () => void
 }
 
-export function ModalFrame({ title, children, onClose }: ModalFrameProps) {
+export function ModalFrame({ title, children, headerActions, onClose }: ModalFrameProps) {
   const modalId = useId()
   const closeTimerRef = useRef<number | null>(null)
   const backdropPointerStartedRef = useRef(false)
@@ -92,9 +93,12 @@ export function ModalFrame({ title, children, onClose }: ModalFrameProps) {
       >
         <div className="flex justify-between gap-4 border-b px-5 py-4" style={{ borderColor: 'var(--border)' }}>
           <h2 className="truncate text-xl font-semibold text-primary">{title}</h2>
-          <button className="btn-icon h-fit rounded-xl p-2" type="button" onClick={handleClose} aria-label="Закрыть">
-            <X size={20} />
-          </button>
+          <div className="flex items-center gap-2">
+            {headerActions}
+            <button className="btn-icon h-fit rounded-xl p-2" type="button" onClick={handleClose} aria-label="Закрыть">
+              <X size={20} />
+            </button>
+          </div>
         </div>
         {children}
       </section>

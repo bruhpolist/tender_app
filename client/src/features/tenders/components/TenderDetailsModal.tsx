@@ -20,6 +20,7 @@ import { ModalFrame } from '../../../components/ui/ModalFrame'
 import {
   useCreateCommentMutation,
   useDeleteAttachmentMutation,
+  useDeleteTenderMutation,
   useGetAttachmentsQuery,
   useGetCommentsQuery,
   useUpdateTenderMutation,
@@ -43,6 +44,7 @@ type TenderDetailsModalProps = {
   onEdit: () => void
   onTenderChange: (tender: Tender) => void
   onArchive: () => void
+  onDeleted: () => void
 }
 
 export function TenderDetailsModal({
@@ -52,6 +54,7 @@ export function TenderDetailsModal({
   onEdit,
   onTenderChange,
   onArchive,
+  onDeleted,
 }: TenderDetailsModalProps) {
   const [comment, setComment] = useState('')
   const [isTechnicalProposalOpen, setIsTechnicalProposalOpen] = useState(false)
@@ -60,6 +63,7 @@ export function TenderDetailsModal({
   const [createComment, createCommentState] = useCreateCommentMutation()
   const [uploadAttachment, uploadAttachmentState] = useUploadAttachmentMutation()
   const [deleteAttachment, deleteAttachmentState] = useDeleteAttachmentMutation()
+  const [deleteTender, deleteTenderState] = useDeleteTenderMutation()
   const { data: comments = [], isLoading: isCommentsLoading } = useGetCommentsQuery(tender.id)
   const { data: attachments = [], isLoading: isAttachmentsLoading } =
     useGetAttachmentsQuery(tender.id)
@@ -132,6 +136,14 @@ export function TenderDetailsModal({
     setComment('')
   }
 
+  const handleDeleteTender = async () => {
+    const confirmed = window.confirm('Удалить тендер? Это действие нельзя отменить.')
+    if (!confirmed) return
+
+    await deleteTender(tender.id).unwrap()
+    onDeleted()
+  }
+
   const workflowActions: Array<{ status: TenderWorkflowStatus; label: string }> = [
     { status: 'in_progress', label: 'В работе' },
     { status: 'ready_to_submit', label: 'Готово' },
@@ -141,7 +153,26 @@ export function TenderDetailsModal({
 
   return (
     <>
-      <ModalFrame title={tender.customer} onClose={onClose}>
+      <ModalFrame
+        title={tender.customer}
+        onClose={onClose}
+        headerActions={
+          <button
+            className="btn-danger inline-flex h-fit items-center justify-center rounded-xl p-2 disabled:opacity-60"
+            type="button"
+            disabled={deleteTenderState.isLoading}
+            title="Удалить тендер"
+            aria-label="Удалить тендер"
+            onClick={() => void handleDeleteTender()}
+          >
+            {deleteTenderState.isLoading ? (
+              <Loader2 className="animate-spin" size={20} />
+            ) : (
+              <Trash2 size={20} />
+            )}
+          </button>
+        }
+      >
         <div className="max-h-[calc(87vh-73px)] overflow-y-auto p-5">
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="surface-card-strong rounded-[1.15rem] p-4">

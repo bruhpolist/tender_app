@@ -436,9 +436,12 @@ a {
 }
 
 .btn-danger {
+  border: 1px solid rgba(220, 38, 38, 0.36);
+  background: rgba(220, 38, 38, 0.06);
   color: #dc2626;
 }
 
 .btn-danger:hover {
-  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.58);
+  background: rgba(220, 38, 38, 0.1);
 }

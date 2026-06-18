@@ -35,6 +35,7 @@ type TenderBoardProps = {
   onCreateTender: () => void
   onOpenTender: (tender: Tender) => void
   onArchiveTender: (tender: Tender) => void
+  onDeleteTender: (tender: Tender) => void
   onToggleBookmark: (tender: Tender) => void
   onRetry: () => void
   onReorder: (status: TenderStatus, ids: string[]) => void
@@ -54,6 +55,7 @@ export function TenderBoard({
   onCreateTender,
   onOpenTender,
   onArchiveTender,
+  onDeleteTender,
   onToggleBookmark,
   onRetry,
   onReorder,
@@ -154,6 +156,7 @@ export function TenderBoard({
                   isActiveDrag={activeId === tender.id}
                   sortable={sortMode === 'manual'}
                   onArchive={() => onArchiveTender(tender)}
+                  onDelete={() => onDeleteTender(tender)}
                   onToggleBookmark={() => onToggleBookmark(tender)}
                   onOpen={() => onOpenTender(tender)}
                 />

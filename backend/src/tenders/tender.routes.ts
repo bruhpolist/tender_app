@@ -236,6 +236,22 @@ tenderRouter.patch('/:id/checklist', async (req, res, next) => {
   }
 })
 
+tenderRouter.delete('/:id', async (req, res, next) => {
+  try {
+    const { id } = idSchema.parse(req.params)
+    const result = await pool.query('DELETE FROM tenders WHERE id = $1 RETURNING id', [id])
+
+    if (!result.rowCount) {
+      res.status(404).json({ message: 'Tender not found' })
+      return
+    }
+
+    res.status(204).send()
+  } catch (error) {
+    next(error)
+  }
+})
+
 tenderRouter.post('/:id/technical-proposal/generate', optionalAuth, requireAuth, async (req, res, next) => {
   try {
     const { id } = idSchema.parse(req.params)

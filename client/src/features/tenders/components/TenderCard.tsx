@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Star,
   TrendingDown,
+  Trash2,
 } from 'lucide-react'
 import { Metric } from '../../../components/ui/Metric'
 import type { Tender } from '../../../types/tender'
@@ -23,6 +24,7 @@ type TenderCardProps = {
   isActiveDrag?: boolean
   sortable?: boolean
   onArchive: () => void
+  onDelete?: () => void
   onToggleBookmark: () => void
   onOpen: () => void
 }
@@ -49,6 +51,7 @@ function TenderCardView({
   isDragging = false,
   isOverlay = false,
   onArchive,
+  onDelete,
   onToggleBookmark,
   onOpen,
 }: TenderCardViewProps) {
@@ -130,6 +133,18 @@ function TenderCardView({
           >
             {tender.status === 'active' ? <Archive size={17} /> : <RotateCcw size={17} />}
           </button>
+          {onDelete && (
+            <button
+              className="btn-danger inline-flex items-center justify-center rounded-xl p-2 disabled:opacity-50"
+              type="button"
+              disabled={isMutating}
+              title="Удалить тендер"
+              aria-label="Удалить тендер"
+              onClick={onDelete}
+            >
+              <Trash2 size={17} />
+            </button>
+          )}
         </div>
       </div>
       <button className="w-full text-left" type="button" onClick={onOpen}>

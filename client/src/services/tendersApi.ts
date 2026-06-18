@@ -124,6 +124,17 @@ export const tendersApi = createApi({
       }),
       invalidatesTags: [{ type: 'Tender', id: 'LIST' }],
     }),
+    deleteTender: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/tenders/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, id) => [
+        'Bookmark',
+        { type: 'Tender', id },
+        { type: 'Tender', id: 'LIST' },
+      ],
+    }),
     updateChecklist: builder.mutation<
       Tender,
       { id: string; checklist: ChecklistItem[] }
@@ -249,6 +260,7 @@ export const {
   useCreateCommentMutation,
   useCreateTenderMutation,
   useDeleteAttachmentMutation,
+  useDeleteTenderMutation,
   useGetAttachmentsQuery,
   useGetBookmarksQuery,
   useGetCommentsQuery,
