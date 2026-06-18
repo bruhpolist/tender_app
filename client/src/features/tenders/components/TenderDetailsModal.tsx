@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { InfoRow } from '../../../components/ui/InfoRow'
 import { ModalFrame } from '../../../components/ui/ModalFrame'
 import {
@@ -58,6 +59,7 @@ export function TenderDetailsModal({
 }: TenderDetailsModalProps) {
   const [comment, setComment] = useState('')
   const [isTechnicalProposalOpen, setIsTechnicalProposalOpen] = useState(false)
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
   const [attachmentError, setAttachmentError] = useState('')
   const [updateTender, updateState] = useUpdateTenderMutation()
   const [createComment, createCommentState] = useCreateCommentMutation()
@@ -137,9 +139,6 @@ export function TenderDetailsModal({
   }
 
   const handleDeleteTender = async () => {
-    const confirmed = window.confirm('Удалить тендер? Это действие нельзя отменить.')
-    if (!confirmed) return
-
     await deleteTender(tender.id).unwrap()
     onDeleted()
   }
@@ -163,7 +162,7 @@ export function TenderDetailsModal({
             disabled={deleteTenderState.isLoading}
             title="Удалить тендер"
             aria-label="Удалить тендер"
-            onClick={() => void handleDeleteTender()}
+            onClick={() => setIsDeleteConfirmOpen(true)}
           >
             {deleteTenderState.isLoading ? (
               <Loader2 className="animate-spin" size={20} />
@@ -451,6 +450,16 @@ export function TenderDetailsModal({
           tender={tender}
           onClose={() => setIsTechnicalProposalOpen(false)}
           onTenderChange={onTenderChange}
+        />
+      )}
+
+      {isDeleteConfirmOpen && (
+        <ConfirmDialog
+          title="Удаление тендера"
+          message="Тендер будет удален из базы вместе с комментариями, вложениями и закладками. Это действие нельзя отменить."
+          isConfirming={deleteTenderState.isLoading}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+          onConfirm={() => void handleDeleteTender()}
         />
       )}
     </>

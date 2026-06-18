@@ -5,12 +5,19 @@ import { X } from 'lucide-react'
 
 type ModalFrameProps = {
   title: string
-  children: ReactNode
+  children: ReactNode | ((controls: { requestClose: () => void }) => ReactNode)
   headerActions?: ReactNode
+  maxWidthClassName?: string
   onClose: () => void
 }
 
-export function ModalFrame({ title, children, headerActions, onClose }: ModalFrameProps) {
+export function ModalFrame({
+  title,
+  children,
+  headerActions,
+  maxWidthClassName = 'max-w-4xl',
+  onClose,
+}: ModalFrameProps) {
   const modalId = useId()
   const closeTimerRef = useRef<number | null>(null)
   const backdropPointerStartedRef = useRef(false)
@@ -84,7 +91,8 @@ export function ModalFrame({ title, children, headerActions, onClose }: ModalFra
     >
       <section
         className={clsx(
-          'modal-panel surface-card-strong max-h-[87vh] w-full max-w-4xl overflow-hidden rounded-[1.2rem]',
+          'modal-panel surface-card-strong max-h-[87vh] w-full overflow-hidden rounded-[1.2rem]',
+          maxWidthClassName,
           phase === 'entering' && 'is-entering',
           phase === 'entered' && 'is-entered',
           phase === 'exiting' && 'is-exiting',
@@ -100,7 +108,7 @@ export function ModalFrame({ title, children, headerActions, onClose }: ModalFra
             </button>
           </div>
         </div>
-        {children}
+        {typeof children === 'function' ? children({ requestClose: handleClose }) : children}
       </section>
     </div>
   )

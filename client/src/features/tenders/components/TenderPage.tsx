@@ -8,6 +8,7 @@ import {
   useReorderTendersMutation,
   useRestoreTenderMutation,
 } from '../../../services/tendersApi'
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import type { AuthUser, Tender, TenderStatus } from '../../../types/tender'
 import { TenderBoard } from './TenderBoard'
 import { TenderDetailsModal } from './TenderDetailsModal'
@@ -24,6 +25,7 @@ export function TenderPage({ user }: TenderPageProps) {
   const [tab, setTab] = useState<TenderStatus>('active')
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [selectedTender, setSelectedTender] = useState<Tender | null>(null)
+  const [deleteCandidate, setDeleteCandidate] = useState<Tender | null>(null)
 
   const { data = [], isLoading, isError, refetch } = useGetTendersQuery()
   const [archiveTender, archiveState] = useArchiveTenderMutation()
@@ -73,13 +75,11 @@ export function TenderPage({ user }: TenderPageProps) {
   }
 
   const handleDelete = async (tender: Tender) => {
-    const confirmed = window.confirm('Удалить тендер? Это действие нельзя отменить.')
-    if (!confirmed) return
-
     await deleteTender(tender.id).unwrap()
     if (selectedTender?.id === tender.id) {
       setSelectedTender(null)
     }
+    setDeleteCandidate(null)
   }
 
   return (
@@ -98,7 +98,7 @@ export function TenderPage({ user }: TenderPageProps) {
         onCreateTender={() => setFormMode('create')}
         onOpenTender={setSelectedTender}
         onArchiveTender={(tender) => void handleArchive(tender)}
-        onDeleteTender={(tender) => void handleDelete(tender)}
+        onDeleteTender={setDeleteCandidate}
         onToggleBookmark={(tender) => void handleToggleBookmark(tender)}
         onRetry={() => void refetch()}
         onReorder={(status, ids) => void reorderTenders({ status, ids })}
@@ -126,6 +126,16 @@ export function TenderPage({ user }: TenderPageProps) {
           tender={selectedTender}
           onClose={() => setFormMode(null)}
           onSaved={setSelectedTender}
+        />
+      )}
+
+      {deleteCandidate && (
+        <ConfirmDialog
+          title="Удаление тендера"
+          message="Тендер будет удален из базы вместе с комментариями, вложениями и закладками. Это действие нельзя отменить."
+          isConfirming={deleteState.isLoading}
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={() => void handleDelete(deleteCandidate)}
         />
       )}
     </main>
