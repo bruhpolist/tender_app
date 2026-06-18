@@ -26,9 +26,14 @@ import {
   useUploadAttachmentMutation,
 } from '../../../services/tendersApi'
 import { apiUrl } from '../../../services/apiConfig'
-import type { AuthUser, Tender } from '../../../types/tender'
+import type { AuthUser, Tender, TenderWorkflowStatus } from '../../../types/tender'
 import { fileToBase64, formatFileSize } from '../../../utils/files'
 import { formatCurrency, formatDate } from '../../../utils/format'
+import {
+  getTenderWorkflowStatus,
+  getWorkflowPatch,
+  workflowStatusMeta,
+} from '../lib/workflowStatus'
 import { TechnicalProposalModal } from './TechnicalProposalModal'
 
 type TenderDetailsModalProps = {
@@ -58,6 +63,7 @@ export function TenderDetailsModal({
   const { data: comments = [], isLoading: isCommentsLoading } = useGetCommentsQuery(tender.id)
   const { data: attachments = [], isLoading: isAttachmentsLoading } =
     useGetAttachmentsQuery(tender.id)
+  const currentWorkflowStatus = getTenderWorkflowStatus(tender)
 
   const toggleChecklist = async (itemId: string) => {
     const checklist = tender.checklist.map((item) =>
@@ -74,24 +80,12 @@ export function TenderDetailsModal({
     }
   }
 
-  const toggleReady = async () => {
-    const isReady = !tender.isReady
-    onTenderChange({ ...tender, isReady })
+  const setWorkflowStatus = async (workflowStatus: TenderWorkflowStatus) => {
+    const patch = getWorkflowPatch(workflowStatus)
+    onTenderChange({ ...tender, ...patch })
 
     try {
-      const saved = await updateTender({ id: tender.id, patch: { isReady } }).unwrap()
-      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
-    } catch {
-      onTenderChange(tender)
-    }
-  }
-
-  const toggleDocumentsReady = async () => {
-    const documentsReady = !tender.documentsReady
-    onTenderChange({ ...tender, documentsReady })
-
-    try {
-      const saved = await updateTender({ id: tender.id, patch: { documentsReady } }).unwrap()
+      const saved = await updateTender({ id: tender.id, patch }).unwrap()
       onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
       onTenderChange(tender)
@@ -138,21 +132,12 @@ export function TenderDetailsModal({
     setComment('')
   }
 
-  const readyButtonStyle = tender.isReady
-    ? {
-        borderColor: '#34d399',
-        backgroundColor: '#ecfdf5',
-        color: '#047857',
-      }
-    : undefined
-
-  const documentsReadyButtonStyle = tender.documentsReady
-    ? {
-        borderColor: '#fdba74',
-        backgroundColor: '#fff7ed',
-        color: '#c2410c',
-      }
-    : undefined
+  const workflowActions: Array<{ status: TenderWorkflowStatus; label: string }> = [
+    { status: 'in_progress', label: 'В работе' },
+    { status: 'ready_to_submit', label: 'Готово' },
+    { status: 'awaiting_result', label: 'Подано' },
+    { status: 'completed', label: 'Завершено' },
+  ]
 
   return (
     <>
@@ -165,7 +150,18 @@ export function TenderDetailsModal({
                 Данные заявки
               </h3>
               <InfoRow label="Заказчик" value={tender.title} />
-              <InfoRow label="Срок подачи" value={formatDate(tender.deadline)} />
+              <div className="grid grid-cols-2 gap-3 border-b py-2" style={{ borderColor: 'var(--border)' }}>
+                <div>
+                  <p className="text-muted text-xs font-semibold uppercase tracking-wide">Срок подачи</p>
+                  <div className="text-primary mt-1 break-words text-sm">{formatDate(tender.deadline)}</div>
+                </div>
+                <div>
+                  <p className="text-muted text-xs font-semibold uppercase tracking-wide">Время подачи</p>
+                  <div className="text-primary mt-1 break-words text-sm">
+                    {tender.deadlineTime || 'Не указано'}
+                  </div>
+                </div>
+              </div>
               <InfoRow label="Способ подачи" value={tender.submissionMethod || 'Не указано'} />
               <InfoRow
                 label="Заявленная стоимость"
@@ -385,39 +381,35 @@ export function TenderDetailsModal({
           </section>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <button
-              className={clsx(
-                'btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60',
-                tender.isReady && 'hover:opacity-90',
-              )}
-              style={readyButtonStyle}
-              type="button"
-              disabled={updateState.isLoading}
-              onClick={() => void toggleReady()}
-            >
-              <Check size={17} />
-              {tender.isReady ? 'Не подано' : 'Подано'}
-            </button>
-            <button
-              className={clsx(
-                'btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60',
-                tender.documentsReady && 'hover:opacity-90',
-              )}
-              style={documentsReadyButtonStyle}
-              type="button"
-              disabled={updateState.isLoading}
-              onClick={() => void toggleDocumentsReady()}
-            >
-              <Check size={17} />
-              {tender.documentsReady ? 'Не готово' : 'Готово'}
-            </button>
+            <div className="flex flex-wrap gap-2 sm:mr-auto">
+              {workflowActions.map((action) => {
+                const isActive = currentWorkflowStatus === action.status
+                const meta = workflowStatusMeta[action.status]
+
+                return (
+                  <button
+                    key={action.status}
+                    className={clsx(
+                      'btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60',
+                      isActive && meta.className,
+                    )}
+                    type="button"
+                    disabled={updateState.isLoading}
+                    onClick={() => void setWorkflowStatus(action.status)}
+                  >
+                    <Check size={17} />
+                    {action.label}
+                  </button>
+                )
+              })}
+            </div>
             <button className="btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold" type="button" onClick={onEdit}>
               <ArrowUpRight size={17} />
               Редактировать
             </button>
             <button className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold" type="button" onClick={onArchive}>
               {tender.status === 'active' ? <Archive size={17} /> : <RotateCcw size={17} />}
-              {tender.status === 'active' ? 'Добавить в архив' : 'Вернуть в активные'}
+              {tender.status === 'active' ? 'В архив' : 'В активные'}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import type {
   TenderPayload,
   TenderStatus,
 } from '../../../types/tender'
+import { getTenderWorkflowStatus } from './workflowStatus'
 import { toNumber } from '../../../utils/format'
 
 export const createDefaultChecklist = (): ChecklistItem[] => [
@@ -16,6 +17,7 @@ export const createDefaultChecklist = (): ChecklistItem[] => [
 export const createEmptyTenderForm = (): TenderFormValues => ({
   customer: '',
   deadline: '',
+  deadlineTime: '',
   submissionMethod: '',
   title: '',
   declaredPrice: '',
@@ -27,6 +29,7 @@ export const createEmptyTenderForm = (): TenderFormValues => ({
   reduction: false,
   isReady: false,
   documentsReady: false,
+  workflowStatus: 'in_progress',
   description: '',
   implementationDeadline: '',
   checklist: createDefaultChecklist(),
@@ -35,6 +38,7 @@ export const createEmptyTenderForm = (): TenderFormValues => ({
 export const tenderToFormValues = (tender: Tender): TenderFormValues => ({
   customer: tender.customer,
   deadline: tender.deadline,
+  deadlineTime: tender.deadlineTime ?? '',
   submissionMethod: tender.submissionMethod,
   title: tender.title,
   declaredPrice: String(tender.declaredPrice),
@@ -46,6 +50,7 @@ export const tenderToFormValues = (tender: Tender): TenderFormValues => ({
   reduction: tender.reduction,
   isReady: tender.isReady,
   documentsReady: tender.documentsReady,
+  workflowStatus: getTenderWorkflowStatus(tender),
   description: tender.description,
   implementationDeadline: tender.implementationDeadline,
   checklist: tender.checklist,
@@ -57,6 +62,7 @@ export const formValuesToTenderPayload = (
 ): TenderPayload => ({
   customer: values.customer.trim(),
   deadline: values.deadline,
+  deadlineTime: values.deadlineTime,
   submissionMethod: values.submissionMethod.trim(),
   title: values.title.trim(),
   declaredPrice: toNumber(values.declaredPrice),
@@ -68,6 +74,7 @@ export const formValuesToTenderPayload = (
   reduction: values.reduction,
   isReady: values.isReady,
   documentsReady: values.documentsReady,
+  workflowStatus: values.workflowStatus,
   status,
   description: values.description.trim(),
   implementationDeadline: values.implementationDeadline.trim(),

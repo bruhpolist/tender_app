@@ -50,6 +50,7 @@ tenderRouter.post('/', async (req, res, next) => {
         INSERT INTO tenders (
           customer,
           deadline,
+          deadline_time,
           submission_method,
           title,
           declared_price,
@@ -61,18 +62,20 @@ tenderRouter.post('/', async (req, res, next) => {
           reduction,
           is_ready,
           documents_ready,
+          workflow_status,
           status,
           description,
           implementation_deadline,
           checklist,
           position
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, $18)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, $20)
         RETURNING *;
       `,
       [
         payload.customer,
         payload.deadline,
+        payload.deadlineTime,
         payload.submissionMethod,
         payload.title,
         payload.declaredPrice,
@@ -84,6 +87,7 @@ tenderRouter.post('/', async (req, res, next) => {
         payload.reduction,
         payload.isReady,
         payload.documentsReady,
+        payload.workflowStatus,
         payload.status,
         payload.description,
         payload.implementationDeadline,
@@ -159,28 +163,31 @@ tenderRouter.patch('/:id', async (req, res, next) => {
         SET
           customer = $1,
           deadline = $2,
-          submission_method = $3,
-          title = $4,
-          declared_price = $5,
-          preferred_price = $6,
-          our_price = $7,
-          documents = $8,
-          tender_url = $9,
-          technical_proposal = $10,
-          reduction = $11,
-          is_ready = $12,
-          documents_ready = $13,
-          status = $14,
-          description = $15,
-          implementation_deadline = $16,
-          checklist = $17::jsonb,
+          deadline_time = $3,
+          submission_method = $4,
+          title = $5,
+          declared_price = $6,
+          preferred_price = $7,
+          our_price = $8,
+          documents = $9,
+          tender_url = $10,
+          technical_proposal = $11,
+          reduction = $12,
+          is_ready = $13,
+          documents_ready = $14,
+          workflow_status = $15,
+          status = $16,
+          description = $17,
+          implementation_deadline = $18,
+          checklist = $19::jsonb,
           updated_at = now()
-        WHERE id = $18
+        WHERE id = $20
         RETURNING *;
       `,
       [
         merged.customer,
         merged.deadline,
+        merged.deadlineTime,
         merged.submissionMethod,
         merged.title,
         merged.declaredPrice,
@@ -192,6 +199,7 @@ tenderRouter.patch('/:id', async (req, res, next) => {
         merged.reduction,
         merged.isReady,
         merged.documentsReady,
+        merged.workflowStatus,
         merged.status,
         merged.description,
         merged.implementationDeadline,

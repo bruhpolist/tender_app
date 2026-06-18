@@ -12,6 +12,7 @@ import {
 import { Metric } from '../../../components/ui/Metric'
 import type { Tender } from '../../../types/tender'
 import { formatCurrency, formatDate } from '../../../utils/format'
+import { getTenderWorkflowStatus, workflowStatusMeta } from '../lib/workflowStatus'
 
 type TenderCardProps = {
   tender: Tender
@@ -52,6 +53,8 @@ function TenderCardView({
   onOpen,
 }: TenderCardViewProps) {
   const checklistDone = tender.checklist.filter((item) => item.checked).length
+  const workflowStatus = getTenderWorkflowStatus(tender)
+  const workflowMeta = workflowStatusMeta[workflowStatus]
   const dragAttributes = dragHandleProps?.attributes ?? {}
   const dragListeners = dragHandleProps?.listeners ?? {}
 
@@ -59,9 +62,9 @@ function TenderCardView({
     <article
       className={clsx(
         'surface-card animate-card-enter rounded-[1.15rem] p-4 text-left transition hover:-translate-y-1 hover:shadow-md',
-        tender.isReady
+        workflowStatus === 'awaiting_result' || workflowStatus === 'completed'
           ? 'tender-card--submitted'
-          : tender.documentsReady
+          : workflowStatus === 'ready_to_submit'
             ? 'tender-card--ready'
             : 'hover:border-[color:var(--border-strong)]',
         isDragging && 'z-10 opacity-80 shadow-xl',
@@ -89,6 +92,9 @@ function TenderCardView({
           <GripVertical size={18} />
         </button>
         <button className="min-w-0 flex-1 text-left" type="button" onClick={onOpen}>
+          <span className={clsx('workflow-badge mb-2', workflowMeta.className)}>
+            {workflowMeta.label}
+          </span>
           <h2 className="line-clamp-2 text-lg font-semibold leading-6 text-primary">
             {tender.customer}
           </h2>
@@ -132,9 +138,10 @@ function TenderCardView({
           <Metric label="Наша цена" value={formatCurrency(tender.ourPrice, 'BYN')} />
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3 text-sm" style={{ borderColor: 'var(--border)', color: 'var(--text-soft)' }}>
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
             <CalendarDays size={16} />
             {formatDate(tender.deadline)}
+            {tender.deadlineTime && <span>{tender.deadlineTime}</span>}
           </span>
           <span
             className="rounded-full px-2.5 py-1 text-xs font-semibold"

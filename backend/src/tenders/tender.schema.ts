@@ -7,10 +7,17 @@ export const checklistItemSchema = z.object({
 })
 
 export const tenderStatusSchema = z.enum(['active', 'archived'])
+export const tenderWorkflowStatusSchema = z.enum([
+  'in_progress',
+  'ready_to_submit',
+  'awaiting_result',
+  'completed',
+])
 
 export const tenderPayloadSchema = z.object({
   customer: z.string().min(1),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  deadlineTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).or(z.literal('')).default(''),
   submissionMethod: z.string().trim().default(''),
   title: z.string().min(1),
   declaredPrice: z.number().nonnegative(),
@@ -22,6 +29,7 @@ export const tenderPayloadSchema = z.object({
   reduction: z.boolean(),
   isReady: z.boolean().default(false),
   documentsReady: z.boolean().default(false),
+  workflowStatus: tenderWorkflowStatusSchema.default('in_progress'),
   status: tenderStatusSchema.default('active'),
   description: z.string().default(''),
   implementationDeadline: z.string().trim().default(''),
@@ -32,6 +40,7 @@ export const tenderPayloadSchema = z.object({
 export const tenderPatchSchema = z.object({
   customer: z.string().min(1).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  deadlineTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).or(z.literal('')).optional(),
   submissionMethod: z.string().trim().optional(),
   title: z.string().min(1).optional(),
   declaredPrice: z.number().nonnegative().optional(),
@@ -43,6 +52,7 @@ export const tenderPatchSchema = z.object({
   reduction: z.boolean().optional(),
   isReady: z.boolean().optional(),
   documentsReady: z.boolean().optional(),
+  workflowStatus: tenderWorkflowStatusSchema.optional(),
   status: tenderStatusSchema.optional(),
   description: z.string().optional(),
   implementationDeadline: z.string().trim().optional(),

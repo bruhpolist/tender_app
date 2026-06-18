@@ -16,6 +16,7 @@ export function mapTender(row: QueryResultRow) {
     id: row.id,
     customer: row.customer,
     deadline: mapDateOnly(row.deadline),
+    deadlineTime: row.deadline_time ?? '',
     submissionMethod: row.submission_method ?? '',
     title: row.title,
     declaredPrice: Number(row.declared_price),
@@ -27,6 +28,7 @@ export function mapTender(row: QueryResultRow) {
     reduction: row.reduction,
     isReady: Boolean(row.is_ready),
     documentsReady: Boolean(row.documents_ready),
+    workflowStatus: row.workflow_status ?? deriveWorkflowStatus(row),
     status: row.status,
     description: row.description,
     implementationDeadline: row.implementation_deadline ?? '',
@@ -36,6 +38,12 @@ export function mapTender(row: QueryResultRow) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
+}
+
+function deriveWorkflowStatus(row: QueryResultRow) {
+  if (row.is_ready) return 'awaiting_result'
+  if (row.documents_ready) return 'ready_to_submit'
+  return 'in_progress'
 }
 
 export function mapComment(row: QueryResultRow) {

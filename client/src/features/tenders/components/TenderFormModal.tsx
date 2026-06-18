@@ -181,6 +181,14 @@ export function TenderFormModal({
               onChange={(event) => setValue('deadline', event.target.value)}
             />
           </Field>
+          <Field label="Время подачи">
+            <input
+              className="input"
+              type="time"
+              value={values.deadlineTime}
+              onChange={(event) => setValue('deadlineTime', event.target.value)}
+            />
+          </Field>
           <Field label="Способ подачи">
             <select
               className="input"

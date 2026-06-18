@@ -1,5 +1,11 @@
 export type TenderStatus = 'active' | 'archived'
 
+export type TenderWorkflowStatus =
+  | 'in_progress'
+  | 'ready_to_submit'
+  | 'awaiting_result'
+  | 'completed'
+
 export type ChecklistItem = {
   id: string
   title: string
@@ -10,6 +16,7 @@ export type Tender = {
   id: string
   customer: string
   deadline: string
+  deadlineTime: string
   submissionMethod: string
   title: string
   declaredPrice: number
@@ -21,6 +28,7 @@ export type Tender = {
   reduction: boolean
   isReady: boolean
   documentsReady: boolean
+  workflowStatus: TenderWorkflowStatus
   status: TenderStatus
   description: string
   implementationDeadline: string
@@ -34,6 +42,7 @@ export type Tender = {
 export type TenderFormValues = {
   customer: string
   deadline: string
+  deadlineTime: string
   submissionMethod: string
   title: string
   declaredPrice: string
@@ -45,6 +54,7 @@ export type TenderFormValues = {
   reduction: boolean
   isReady: boolean
   documentsReady: boolean
+  workflowStatus: TenderWorkflowStatus
   description: string
   implementationDeadline: string
   checklist: ChecklistItem[]

@@ -42,6 +42,7 @@ export async function initDb() {
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       customer TEXT NOT NULL,
       deadline DATE NOT NULL,
+      deadline_time TEXT NOT NULL DEFAULT '',
       submission_method TEXT NOT NULL DEFAULT '',
       title TEXT NOT NULL,
       declared_price NUMERIC(14, 2) NOT NULL,
@@ -53,6 +54,7 @@ export async function initDb() {
       reduction BOOLEAN NOT NULL DEFAULT false,
       is_ready BOOLEAN NOT NULL DEFAULT false,
       documents_ready BOOLEAN NOT NULL DEFAULT false,
+      workflow_status TEXT NOT NULL CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'completed')) DEFAULT 'in_progress',
       status TEXT NOT NULL CHECK (status IN ('active', 'archived')) DEFAULT 'active',
       description TEXT NOT NULL DEFAULT '',
       implementation_deadline TEXT NOT NULL DEFAULT '',
@@ -112,6 +114,11 @@ export async function initDb() {
 
   await pool.query(`
     ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS deadline_time TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
     ADD COLUMN IF NOT EXISTS technical_proposal TEXT NOT NULL DEFAULT '';
   `)
 
@@ -127,7 +134,23 @@ export async function initDb() {
 
   await pool.query(`
     ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS workflow_status TEXT NOT NULL DEFAULT 'in_progress';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
     ADD COLUMN IF NOT EXISTS implementation_deadline TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    UPDATE tenders
+    SET workflow_status = CASE
+      WHEN workflow_status = 'completed' THEN 'completed'
+      WHEN is_ready THEN 'awaiting_result'
+      WHEN documents_ready THEN 'ready_to_submit'
+      ELSE 'in_progress'
+    END
+    WHERE workflow_status IS NULL OR workflow_status = 'in_progress';
   `)
 
   await pool.query(`

@@ -224,6 +224,41 @@ a {
   border-color: #f97316;
 }
 
+.workflow-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.workflow-badge--in-progress {
+  border-color: rgba(59, 130, 246, 0.26);
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+
+.workflow-badge--ready {
+  border-color: rgba(251, 146, 60, 0.3);
+  background: rgba(251, 146, 60, 0.14);
+  color: #c2410c;
+}
+
+.workflow-badge--awaiting {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.13);
+  color: #047857;
+}
+
+.workflow-badge--completed {
+  border-color: rgba(124, 58, 237, 0.28);
+  background: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+}
+
 .surface-card-strong {
   border: 1px solid var(--border);
   background: var(--surface-strong);
@@ -357,6 +392,34 @@ a {
 .btn-secondary:hover {
   background: var(--surface-muted);
   color: var(--text-primary);
+}
+
+.btn-secondary.workflow-badge--in-progress,
+.btn-secondary.workflow-badge--in-progress:hover {
+  border-color: rgba(59, 130, 246, 0.34);
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+
+.btn-secondary.workflow-badge--ready,
+.btn-secondary.workflow-badge--ready:hover {
+  border-color: rgba(251, 146, 60, 0.36);
+  background: rgba(251, 146, 60, 0.16);
+  color: #c2410c;
+}
+
+.btn-secondary.workflow-badge--awaiting,
+.btn-secondary.workflow-badge--awaiting:hover {
+  border-color: rgba(16, 185, 129, 0.34);
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
+}
+
+.btn-secondary.workflow-badge--completed,
+.btn-secondary.workflow-badge--completed:hover {
+  border-color: rgba(124, 58, 237, 0.34);
+  background: rgba(124, 58, 237, 0.14);
+  color: #6d28d9;
 }
 
 .btn-icon {
