@@ -12,6 +12,7 @@ type ModalFrameProps = {
 export function ModalFrame({ title, children, onClose }: ModalFrameProps) {
   const modalId = useId()
   const closeTimerRef = useRef<number | null>(null)
+  const backdropPointerStartedRef = useRef(false)
   const [phase, setPhase] = useState<'entering' | 'entered' | 'exiting'>('entering')
 
   useLayoutEffect(() => {
@@ -70,10 +71,14 @@ export function ModalFrame({ title, children, onClose }: ModalFrameProps) {
       style={{ background: 'var(--surface-overlay)' }}
       role="dialog"
       aria-modal="true"
+      onPointerDown={(event) => {
+        backdropPointerStartedRef.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (backdropPointerStartedRef.current && event.target === event.currentTarget) {
           handleClose()
         }
+        backdropPointerStartedRef.current = false
       }}
     >
       <section
