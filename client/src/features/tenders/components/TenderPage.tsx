@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import clsx from 'clsx'
 import {
   useAddBookmarkMutation,
   useArchiveTenderMutation,
@@ -13,17 +14,22 @@ import type { AuthUser, Tender, TenderStatus } from '../../../types/tender'
 import { TenderBoard } from './TenderBoard'
 import { TenderDetailsModal } from './TenderDetailsModal'
 import { TenderFormModal } from './TenderFormModal'
+import { TenderImportModal } from './TenderImportModal'
 import { TenderPageHeader } from './TenderPageHeader'
+import { TenderStatistics } from './TenderStatistics'
 
 type FormMode = 'create' | 'edit' | null
+type PageTab = 'tenders' | 'statistics'
 
 type TenderPageProps = {
   user: AuthUser
 }
 
 export function TenderPage({ user }: TenderPageProps) {
+  const [pageTab, setPageTab] = useState<PageTab>('tenders')
   const [tab, setTab] = useState<TenderStatus>('active')
   const [formMode, setFormMode] = useState<FormMode>(null)
+  const [isImportOpen, setIsImportOpen] = useState(false)
   const [selectedTender, setSelectedTender] = useState<Tender | null>(null)
   const [deleteCandidate, setDeleteCandidate] = useState<Tender | null>(null)
 
@@ -84,28 +90,55 @@ export function TenderPage({ user }: TenderPageProps) {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <TenderPageHeader onCreateTender={() => setFormMode('create')} />
-
-      <TenderBoard
-        tab={tab}
-        stats={stats}
-        tenders={visibleTenders}
-        isLoading={isLoading}
-        isError={isError}
-        isArchiveMutating={archiveState.isLoading || restoreState.isLoading || deleteState.isLoading}
-        canBookmark={Boolean(user)}
-        onTabChange={setTab}
+      <TenderPageHeader
         onCreateTender={() => setFormMode('create')}
-        onOpenTender={setSelectedTender}
-        onArchiveTender={(tender) => void handleArchive(tender)}
-        onDeleteTender={setDeleteCandidate}
-        onToggleBookmark={(tender) => void handleToggleBookmark(tender)}
-        onRetry={() => void refetch()}
-        onReorder={(status, ids) => void reorderTenders({ status, ids })}
+        onImportTender={() => setIsImportOpen(true)}
       />
+
+      <div className="inline-flex w-full rounded-xl p-1 sm:w-fit" style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
+        <PageTabButton active={pageTab === 'tenders'} onClick={() => setPageTab('tenders')}>
+          Тендеры
+        </PageTabButton>
+        <PageTabButton active={pageTab === 'statistics'} onClick={() => setPageTab('statistics')}>
+          Статистика
+        </PageTabButton>
+      </div>
+
+      {pageTab === 'tenders' ? (
+        <TenderBoard
+          tab={tab}
+          stats={stats}
+          tenders={visibleTenders}
+          isLoading={isLoading}
+          isError={isError}
+          isArchiveMutating={archiveState.isLoading || restoreState.isLoading || deleteState.isLoading}
+          canBookmark={Boolean(user)}
+          onTabChange={setTab}
+          onCreateTender={() => setFormMode('create')}
+          onOpenTender={setSelectedTender}
+          onArchiveTender={(tender) => void handleArchive(tender)}
+          onDeleteTender={setDeleteCandidate}
+          onToggleBookmark={(tender) => void handleToggleBookmark(tender)}
+          onRetry={() => void refetch()}
+          onReorder={(status, ids) => void reorderTenders({ status, ids })}
+        />
+      ) : (
+        <TenderStatistics tenders={data} onOpenTender={setSelectedTender} />
+      )}
 
       {formMode === 'create' && (
         <TenderFormModal mode="create" onClose={() => setFormMode(null)} />
+      )}
+
+      {isImportOpen && (
+        <TenderImportModal
+          onClose={() => setIsImportOpen(false)}
+          onImported={(tender) => {
+            setIsImportOpen(false)
+            setSelectedTender(tender)
+            setFormMode('edit')
+          }}
+        />
       )}
 
       {selectedTender && (
@@ -139,5 +172,34 @@ export function TenderPage({ user }: TenderPageProps) {
         />
       )}
     </main>
+  )
+}
+
+function PageTabButton({
+  active,
+  children,
+  onClick,
+}: {
+  active: boolean
+  children: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      className={clsx(
+        'flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition sm:flex-none',
+        active && 'shadow-sm',
+      )}
+      style={
+        active
+          ? { background: 'var(--surface-strong)', color: 'var(--text-primary)' }
+          : { color: 'var(--text-soft)' }
+      }
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }

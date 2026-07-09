@@ -7,6 +7,7 @@
   "scripts": {
     "build": "npm run build --workspace backend && npm run build --workspace client",
     "start": "npm run start --workspace backend",
-    "dev": "npm run dev --workspace backend"
+    "dev": "npm run dev --workspace backend",
+    "dev-client": "npm run dev --workspace client"
   }
 }

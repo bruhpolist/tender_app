@@ -1,10 +1,11 @@
-import { Plus } from 'lucide-react'
+import { Link, Plus } from 'lucide-react'
 
 type TenderPageHeaderProps = {
   onCreateTender: () => void
+  onImportTender: () => void
 }
 
-export function TenderPageHeader({ onCreateTender }: TenderPageHeaderProps) {
+export function TenderPageHeader({ onCreateTender, onImportTender }: TenderPageHeaderProps) {
   return (
     <header className="surface-card flex flex-col gap-5 rounded-[1.4rem] p-5 backdrop-blur md:flex-row md:items-end md:justify-between">
       <div>
@@ -18,14 +19,24 @@ export function TenderPageHeader({ onCreateTender }: TenderPageHeaderProps) {
           Управляйте заявками, документами, сроками и чек-листом подготовки в одном рабочем экране.
         </p>
       </div>
-      <button
-        className="btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold shadow-sm focus:outline-none"
-        type="button"
-        onClick={onCreateTender}
-      >
-        <Plus size={18} />
-        Добавить тендер
-      </button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          className="btn-secondary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold shadow-sm focus:outline-none"
+          type="button"
+          onClick={onImportTender}
+        >
+          <Link size={18} />
+          Добавить ссылкой
+        </button>
+        <button
+          className="btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold shadow-sm focus:outline-none"
+          type="button"
+          onClick={onCreateTender}
+        >
+          <Plus size={18} />
+          Добавить тендер
+        </button>
+      </div>
     </header>
   )
 }
