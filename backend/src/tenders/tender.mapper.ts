@@ -29,7 +29,7 @@ export function mapTender(row: QueryResultRow) {
     reduction: row.reduction,
     isReady: Boolean(row.is_ready),
     documentsReady: Boolean(row.documents_ready),
-    workflowStatus: row.workflow_status ?? deriveWorkflowStatus(row),
+    workflowStatus: normalizeWorkflowStatus(row.workflow_status, row),
     outcomeReason: row.outcome_reason ?? '',
     outcomeCompetitor: row.outcome_competitor ?? '',
     assigneeUserId: row.assignee_user_id ?? null,
@@ -50,6 +50,20 @@ export function mapTender(row: QueryResultRow) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
+}
+
+function normalizeWorkflowStatus(value: unknown, row: QueryResultRow) {
+  if (
+    value === 'in_progress' ||
+    value === 'ready_to_submit' ||
+    value === 'awaiting_result' ||
+    value === 'passed' ||
+    value === 'not_passed'
+  ) {
+    return value
+  }
+
+  return deriveWorkflowStatus(row)
 }
 
 function deriveWorkflowStatus(row: QueryResultRow) {

@@ -28,12 +28,16 @@ export const workflowStatusMeta: Record<TenderWorkflowStatus, WorkflowStatusMeta
   },
 }
 
+export function isTenderWorkflowStatus(value: unknown): value is TenderWorkflowStatus {
+  return typeof value === 'string' && value in workflowStatusMeta
+}
+
 export function getTenderWorkflowStatus(
   tender: Pick<Tender, 'documentsReady' | 'isReady'> & {
-    workflowStatus?: TenderWorkflowStatus
+    workflowStatus?: TenderWorkflowStatus | string | null
   },
 ): TenderWorkflowStatus {
-  if (tender.workflowStatus) return tender.workflowStatus
+  if (isTenderWorkflowStatus(tender.workflowStatus)) return tender.workflowStatus
   if (tender.isReady) return 'awaiting_result'
   if (tender.documentsReady) return 'ready_to_submit'
   return 'in_progress'
