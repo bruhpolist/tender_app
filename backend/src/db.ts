@@ -50,14 +50,19 @@ export async function initDb() {
       our_price NUMERIC(14, 2) NOT NULL,
       documents TEXT NOT NULL,
       tender_url TEXT NOT NULL DEFAULT '',
+      tender_source TEXT NOT NULL DEFAULT '',
       technical_proposal TEXT NOT NULL DEFAULT '',
       reduction BOOLEAN NOT NULL DEFAULT false,
       is_ready BOOLEAN NOT NULL DEFAULT false,
       documents_ready BOOLEAN NOT NULL DEFAULT false,
-      workflow_status TEXT NOT NULL CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'completed')) DEFAULT 'in_progress',
+      workflow_status TEXT NOT NULL CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed')) DEFAULT 'in_progress',
+      outcome_reason TEXT NOT NULL DEFAULT '',
+      outcome_competitor TEXT NOT NULL DEFAULT '',
+      assignee_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
       status TEXT NOT NULL CHECK (status IN ('active', 'archived')) DEFAULT 'active',
       description TEXT NOT NULL DEFAULT '',
       implementation_deadline TEXT NOT NULL DEFAULT '',
+      provided_documents JSONB NOT NULL DEFAULT '[]'::jsonb,
       checklist JSONB NOT NULL DEFAULT '[]'::jsonb,
       position INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -98,8 +103,23 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS tender_analysis (
+      id TEXT PRIMARY KEY,
+      text TEXT NOT NULL DEFAULT '',
+      generated_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+  `)
+
+  await pool.query(`
     ALTER TABLE tenders
     ADD COLUMN IF NOT EXISTS tender_url TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS tender_source TEXT NOT NULL DEFAULT '';
   `)
 
   await pool.query(`
@@ -139,13 +159,49 @@ export async function initDb() {
 
   await pool.query(`
     ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS outcome_reason TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS outcome_competitor TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS assignee_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+  `)
+
+  await pool.query(`
+    UPDATE tenders
+    SET workflow_status = 'awaiting_result'
+    WHERE workflow_status = 'completed';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    DROP CONSTRAINT IF EXISTS tenders_workflow_status_check;
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    ADD CONSTRAINT tenders_workflow_status_check
+    CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed'));
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
     ADD COLUMN IF NOT EXISTS implementation_deadline TEXT NOT NULL DEFAULT '';
+  `)
+
+  await pool.query(`
+    ALTER TABLE tenders
+    ADD COLUMN IF NOT EXISTS provided_documents JSONB NOT NULL DEFAULT '[]'::jsonb;
   `)
 
   await pool.query(`
     UPDATE tenders
     SET workflow_status = CASE
-      WHEN workflow_status = 'completed' THEN 'completed'
       WHEN is_ready THEN 'awaiting_result'
       WHEN documents_ready THEN 'ready_to_submit'
       ELSE 'in_progress'
@@ -163,6 +219,7 @@ export async function initDb() {
       our_price,
       documents,
       tender_url,
+      tender_source,
       technical_proposal,
       reduction,
       status,
@@ -179,6 +236,7 @@ export async function initDb() {
       13650000,
       'Техническое задание, форма заявки, смета',
       'https://zakupki.gov.ru',
+      '',
       '',
       true,
       'active',

@@ -85,6 +85,17 @@ authRouter.get('/me', optionalAuth, requireAuth, (req, res) => {
   res.json(req.user)
 })
 
+authRouter.get('/users', optionalAuth, requireAuth, async (_req, res, next) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, email, nickname, created_at, updated_at FROM users ORDER BY nickname ASC, email ASC',
+    )
+    res.json(result.rows.map(mapUser))
+  } catch (error) {
+    next(error)
+  }
+})
+
 authRouter.patch('/me', optionalAuth, requireAuth, async (req, res, next) => {
   try {
     const payload = profileSchema.parse(req.body)

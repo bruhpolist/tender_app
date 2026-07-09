@@ -9,6 +9,7 @@ import {
   commentSchema,
   reorderSchema,
   technicalProposalGenerationSchema,
+  tenderImportSchema,
   tenderPatchSchema,
   tenderPayloadSchema,
 } from './tender.schema'
@@ -16,6 +17,8 @@ import {
   createTechnicalProposalTextStream,
   generateTechnicalProposal,
 } from './technical-proposal.service'
+import { getTenderAnalysis, refreshTenderAnalysis } from './tender-analysis.service'
+import { parseTenderFromUrl } from './tender-import.service'
 
 export const tenderRouter = Router()
 
@@ -26,11 +29,14 @@ tenderRouter.get('/', optionalAuth, async (req, res, next) => {
     const result = await pool.query(`
       SELECT
         t.*,
+        au.email AS assignee_email,
+        au.nickname AS assignee_nickname,
         CASE
           WHEN $1::uuid IS NULL THEN false
           ELSE tb.user_id IS NOT NULL
         END AS is_bookmarked
       FROM tenders t
+      LEFT JOIN users au ON au.id = t.assignee_user_id
       LEFT JOIN tender_bookmarks tb
         ON tb.tender_id = t.id AND tb.user_id = $1::uuid
       ORDER BY t.status ASC, t.position ASC, t.created_at DESC;
@@ -58,19 +64,26 @@ tenderRouter.post('/', async (req, res, next) => {
           our_price,
           documents,
           tender_url,
+          tender_source,
           technical_proposal,
           reduction,
           is_ready,
           documents_ready,
           workflow_status,
+          outcome_reason,
+          outcome_competitor,
+          assignee_user_id,
           status,
           description,
           implementation_deadline,
+          provided_documents,
           checklist,
           position
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, $20)
-        RETURNING *;
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23::jsonb, $24::jsonb, $25)
+        RETURNING *,
+          (SELECT email FROM users WHERE id = assignee_user_id) AS assignee_email,
+          (SELECT nickname FROM users WHERE id = assignee_user_id) AS assignee_nickname;
       `,
       [
         payload.customer,
@@ -83,14 +96,91 @@ tenderRouter.post('/', async (req, res, next) => {
         payload.ourPrice,
         payload.documents,
         payload.tenderUrl,
+        payload.tenderSource,
         payload.technicalProposal,
         payload.reduction,
         payload.isReady,
         payload.documentsReady,
         payload.workflowStatus,
+        payload.outcomeReason,
+        payload.outcomeCompetitor,
+        payload.assigneeUserId,
         payload.status,
         payload.description,
         payload.implementationDeadline,
+        JSON.stringify(payload.providedDocuments),
+        JSON.stringify(payload.checklist),
+        position,
+      ],
+    )
+    res.status(201).json(mapTender(result.rows[0]))
+  } catch (error) {
+    next(error)
+  }
+})
+
+tenderRouter.post('/import', optionalAuth, requireAuth, async (req, res, next) => {
+  try {
+    const payload = await parseTenderFromUrl(tenderImportSchema.parse(req.body))
+    const position = await getNextPosition(payload.status)
+    const result = await pool.query(
+      `
+        INSERT INTO tenders (
+          customer,
+          deadline,
+          deadline_time,
+          submission_method,
+          title,
+          declared_price,
+          preferred_price,
+          our_price,
+          documents,
+          tender_url,
+          tender_source,
+          technical_proposal,
+          reduction,
+          is_ready,
+          documents_ready,
+          workflow_status,
+          outcome_reason,
+          outcome_competitor,
+          assignee_user_id,
+          status,
+          description,
+          implementation_deadline,
+          provided_documents,
+          checklist,
+          position
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23::jsonb, $24::jsonb, $25)
+        RETURNING *,
+          (SELECT email FROM users WHERE id = assignee_user_id) AS assignee_email,
+          (SELECT nickname FROM users WHERE id = assignee_user_id) AS assignee_nickname;
+      `,
+      [
+        payload.customer,
+        payload.deadline,
+        payload.deadlineTime,
+        payload.submissionMethod,
+        payload.title,
+        payload.declaredPrice,
+        payload.preferredPrice,
+        payload.ourPrice,
+        payload.documents,
+        payload.tenderUrl,
+        payload.tenderSource,
+        payload.technicalProposal,
+        payload.reduction,
+        payload.isReady,
+        payload.documentsReady,
+        payload.workflowStatus,
+        payload.outcomeReason,
+        payload.outcomeCompetitor,
+        payload.assigneeUserId,
+        payload.status,
+        payload.description,
+        payload.implementationDeadline,
+        JSON.stringify(payload.providedDocuments),
         JSON.stringify(payload.checklist),
         position,
       ],
@@ -105,15 +195,65 @@ tenderRouter.get('/bookmarks', optionalAuth, requireAuth, async (req, res, next)
   try {
     const result = await pool.query(
       `
-        SELECT t.*, true AS is_bookmarked
+        SELECT
+          t.*,
+          au.email AS assignee_email,
+          au.nickname AS assignee_nickname,
+          true AS is_bookmarked
         FROM tender_bookmarks tb
         JOIN tenders t ON t.id = tb.tender_id
+        LEFT JOIN users au ON au.id = t.assignee_user_id
         WHERE tb.user_id = $1
         ORDER BY tb.created_at DESC
       `,
       [req.user!.id],
     )
     res.json(result.rows.map(mapTender))
+  } catch (error) {
+    next(error)
+  }
+})
+
+tenderRouter.get('/assigned/me', optionalAuth, requireAuth, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `
+        SELECT
+          t.*,
+          au.email AS assignee_email,
+          au.nickname AS assignee_nickname,
+          CASE
+            WHEN tb.user_id IS NULL THEN false
+            ELSE true
+          END AS is_bookmarked
+        FROM tenders t
+        LEFT JOIN users au ON au.id = t.assignee_user_id
+        LEFT JOIN tender_bookmarks tb
+          ON tb.tender_id = t.id AND tb.user_id = $1
+        WHERE t.assignee_user_id = $1
+        ORDER BY t.status ASC, t.position ASC, t.updated_at DESC
+      `,
+      [req.user!.id],
+    )
+    res.json(result.rows.map(mapTender))
+  } catch (error) {
+    next(error)
+  }
+})
+
+tenderRouter.get('/analysis', async (_req, res, next) => {
+  try {
+    const analysis = await getTenderAnalysis()
+    res.json(analysis)
+  } catch (error) {
+    next(error)
+  }
+})
+
+tenderRouter.post('/analysis/refresh', optionalAuth, requireAuth, async (_req, res, next) => {
+  try {
+    const analysis = await refreshTenderAnalysis()
+    res.json(analysis)
   } catch (error) {
     next(error)
   }
@@ -152,10 +292,28 @@ tenderRouter.patch('/:id', async (req, res, next) => {
       return
     }
 
+    const currentTender = mapTender(current.rows[0])
     const merged = {
-      ...mapTender(current.rows[0]),
+      ...currentTender,
       ...payload,
     }
+    const shouldArchiveForOutcome =
+      payload.workflowStatus === 'passed' || payload.workflowStatus === 'not_passed'
+
+    if (shouldArchiveForOutcome) {
+      merged.status = 'archived'
+    }
+
+    if (merged.workflowStatus === 'not_passed' && !merged.outcomeReason.trim()) {
+      res.status(400).json({ message: 'Outcome reason is required for lost tenders' })
+      return
+    }
+
+    const position =
+      payload.position ??
+      (merged.status !== currentTender.status
+        ? await getNextPosition(merged.status)
+        : merged.position)
 
     const result = await pool.query(
       `
@@ -171,18 +329,26 @@ tenderRouter.patch('/:id', async (req, res, next) => {
           our_price = $8,
           documents = $9,
           tender_url = $10,
-          technical_proposal = $11,
-          reduction = $12,
-          is_ready = $13,
-          documents_ready = $14,
-          workflow_status = $15,
-          status = $16,
-          description = $17,
-          implementation_deadline = $18,
-          checklist = $19::jsonb,
+          tender_source = $11,
+          technical_proposal = $12,
+          reduction = $13,
+          is_ready = $14,
+          documents_ready = $15,
+          workflow_status = $16,
+          outcome_reason = $17,
+          outcome_competitor = $18,
+          assignee_user_id = $19,
+          status = $20,
+          description = $21,
+          implementation_deadline = $22,
+          provided_documents = $23::jsonb,
+          checklist = $24::jsonb,
+          position = $25,
           updated_at = now()
-        WHERE id = $20
-        RETURNING *;
+        WHERE id = $26
+        RETURNING *,
+          (SELECT email FROM users WHERE id = assignee_user_id) AS assignee_email,
+          (SELECT nickname FROM users WHERE id = assignee_user_id) AS assignee_nickname;
       `,
       [
         merged.customer,
@@ -195,15 +361,21 @@ tenderRouter.patch('/:id', async (req, res, next) => {
         merged.ourPrice,
         merged.documents,
         merged.tenderUrl,
+        merged.tenderSource,
         merged.technicalProposal,
         merged.reduction,
         merged.isReady,
         merged.documentsReady,
         merged.workflowStatus,
+        merged.outcomeReason,
+        merged.outcomeCompetitor,
+        merged.assigneeUserId,
         merged.status,
         merged.description,
         merged.implementationDeadline,
+        JSON.stringify(merged.providedDocuments),
         JSON.stringify(merged.checklist),
+        position,
         id,
       ],
     )
@@ -222,7 +394,9 @@ tenderRouter.patch('/:id/checklist', async (req, res, next) => {
         UPDATE tenders
         SET checklist = $1::jsonb, updated_at = now()
         WHERE id = $2
-        RETURNING *;
+        RETURNING *,
+          (SELECT email FROM users WHERE id = assignee_user_id) AS assignee_email,
+          (SELECT nickname FROM users WHERE id = assignee_user_id) AS assignee_nickname;
       `,
       [JSON.stringify(checklist), id],
     )
@@ -503,7 +677,9 @@ async function setStatus(id: string, status: 'active' | 'archived') {
       UPDATE tenders
       SET status = $1, position = $2, updated_at = now()
       WHERE id = $3
-      RETURNING *;
+      RETURNING *,
+        (SELECT email FROM users WHERE id = assignee_user_id) AS assignee_email,
+        (SELECT nickname FROM users WHERE id = assignee_user_id) AS assignee_nickname;
     `,
     [status, position, id],
   )

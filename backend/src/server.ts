@@ -5,6 +5,7 @@ import { config } from './config'
 import { dbReady, initDb } from './db'
 import { authRouter } from './auth/auth.routes'
 import { tenderRouter } from './tenders/tender.routes'
+import { startTenderAnalysisScheduler } from './tenders/tender-analysis.service'
 
 const app = express()
 
@@ -34,6 +35,9 @@ app.use('/api/tenders', tenderRouter)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   console.error('API error:', error)
+  if (error?.diagnostics) {
+    console.error('API diagnostics:', JSON.stringify(error.diagnostics, null, 2))
+  }
 
   if (error instanceof ZodError) {
     res.status(400).json({ message: 'Validation error', issues: error.issues })
@@ -43,6 +47,18 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const statusCode = Number(error.statusCode ?? 500)
   const payload: Record<string, unknown> = {
     message: statusCode === 500 ? 'Internal server error' : error.message,
+  }
+
+  if (error?.code) payload.code = error.code
+  if (error?.diagnostics) payload.diagnostics = error.diagnostics
+  if (error?.cause && typeof error.cause === 'object') {
+    const cause = error.cause as { code?: unknown; message?: unknown; syscall?: unknown; hostname?: unknown }
+    payload.cause = {
+      code: cause.code,
+      message: cause.message,
+      syscall: cause.syscall,
+      hostname: cause.hostname,
+    }
   }
 
   if (statusCode === 500 && error instanceof Error) {
@@ -82,6 +98,7 @@ async function initializeDatabaseWithRetry() {
     try {
       await initDb()
       console.log('Database initialized successfully')
+      startTenderAnalysisScheduler()
       return
     } catch (error) {
       console.error(`Failed to initialize database (attempt ${attempt}/${maxAttempts})`, error)

@@ -6,12 +6,19 @@ export const checklistItemSchema = z.object({
   checked: z.boolean(),
 })
 
+export const providedDocumentSchema = z.object({
+  name: z.string().trim().min(1),
+  href: z.string().trim().min(1),
+})
+
 export const tenderStatusSchema = z.enum(['active', 'archived'])
+export const tenderSourceSchema = z.enum(['', 'icetrade', 'goszakupki'])
 export const tenderWorkflowStatusSchema = z.enum([
   'in_progress',
   'ready_to_submit',
   'awaiting_result',
-  'completed',
+  'passed',
+  'not_passed',
 ])
 
 export const tenderPayloadSchema = z.object({
@@ -25,14 +32,19 @@ export const tenderPayloadSchema = z.object({
   ourPrice: z.number().nonnegative(),
   documents: z.string().default(''),
   tenderUrl: z.string().trim().default(''),
+  tenderSource: tenderSourceSchema.default(''),
   technicalProposal: z.string().default(''),
   reduction: z.boolean(),
   isReady: z.boolean().default(false),
   documentsReady: z.boolean().default(false),
   workflowStatus: tenderWorkflowStatusSchema.default('in_progress'),
+  outcomeReason: z.string().trim().default(''),
+  outcomeCompetitor: z.string().trim().default(''),
+  assigneeUserId: z.string().uuid().nullable().default(null),
   status: tenderStatusSchema.default('active'),
   description: z.string().default(''),
   implementationDeadline: z.string().trim().default(''),
+  providedDocuments: z.array(providedDocumentSchema).default([]),
   checklist: z.array(checklistItemSchema).default([]),
   position: z.number().int().optional(),
 })
@@ -48,14 +60,19 @@ export const tenderPatchSchema = z.object({
   ourPrice: z.number().nonnegative().optional(),
   documents: z.string().optional(),
   tenderUrl: z.string().trim().optional(),
+  tenderSource: tenderSourceSchema.optional(),
   technicalProposal: z.string().optional(),
   reduction: z.boolean().optional(),
   isReady: z.boolean().optional(),
   documentsReady: z.boolean().optional(),
   workflowStatus: tenderWorkflowStatusSchema.optional(),
+  outcomeReason: z.string().trim().optional(),
+  outcomeCompetitor: z.string().trim().optional(),
+  assigneeUserId: z.string().uuid().nullable().optional(),
   status: tenderStatusSchema.optional(),
   description: z.string().optional(),
   implementationDeadline: z.string().trim().optional(),
+  providedDocuments: z.array(providedDocumentSchema).optional(),
   checklist: z.array(checklistItemSchema).optional(),
   position: z.number().int().optional(),
 })
@@ -82,4 +99,10 @@ export const attachmentUploadSchema = z.object({
 
 export const technicalProposalGenerationSchema = z.object({
   mode: z.enum(['base', 'keyPoints']),
+})
+
+export const tenderImportSchema = z.object({
+  source: z.enum(['icetrade', 'goszakupki']),
+  url: z.string().url(),
+  html: z.string().optional(),
 })
