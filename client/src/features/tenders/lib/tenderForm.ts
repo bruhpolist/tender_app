@@ -62,8 +62,8 @@ export const tenderToFormValues = (tender: Tender): TenderFormValues => ({
   assigneeUserId: tender.assigneeUserId ?? null,
   description: tender.description,
   implementationDeadline: tender.implementationDeadline,
-  providedDocuments: tender.providedDocuments ?? [],
-  checklist: tender.checklist,
+  providedDocuments: Array.isArray(tender.providedDocuments) ? tender.providedDocuments : [],
+  checklist: Array.isArray(tender.checklist) ? tender.checklist : createDefaultChecklist(),
 })
 
 export const formValuesToTenderPayload = (

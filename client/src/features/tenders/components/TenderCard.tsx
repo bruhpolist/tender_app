@@ -55,7 +55,8 @@ function TenderCardView({
   onToggleBookmark,
   onOpen,
 }: TenderCardViewProps) {
-  const checklistDone = tender.checklist.filter((item) => item.checked).length
+  const checklist = Array.isArray(tender.checklist) ? tender.checklist : []
+  const checklistDone = checklist.filter((item) => item.checked).length
   const workflowStatus = getTenderWorkflowStatus(tender)
   const workflowMeta = workflowStatusMeta[workflowStatus]
   const dragAttributes = dragHandleProps?.attributes ?? {}
@@ -166,7 +167,7 @@ function TenderCardView({
             className="rounded-full px-2.5 py-1 text-xs font-semibold"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
           >
-            {checklistDone}/{tender.checklist.length}
+            {checklistDone}/{checklist.length}
           </span>
         </div>
       </button>

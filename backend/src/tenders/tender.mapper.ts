@@ -43,13 +43,17 @@ export function mapTender(row: QueryResultRow) {
     status: row.status,
     description: row.description,
     implementationDeadline: row.implementation_deadline ?? '',
-    providedDocuments: row.provided_documents ?? [],
-    checklist: row.checklist,
+    providedDocuments: normalizeArray(row.provided_documents),
+    checklist: normalizeArray(row.checklist),
     position: row.position,
     isBookmarked: Boolean(row.is_bookmarked),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
+}
+
+function normalizeArray(value: unknown) {
+  return Array.isArray(value) ? value : []
 }
 
 function normalizeWorkflowStatus(value: unknown, row: QueryResultRow) {

@@ -80,6 +80,9 @@ export function TenderDetailsModal({
   const { data: attachments = [], isLoading: isAttachmentsLoading } =
     useGetAttachmentsQuery(tender.id)
   const currentWorkflowStatus = getTenderWorkflowStatus(tender)
+  const checklist = Array.isArray(tender.checklist) ? tender.checklist : []
+  const providedDocuments = Array.isArray(tender.providedDocuments) ? tender.providedDocuments : []
+
   useEffect(() => {
     setOutcomeReason(tender.outcomeReason ?? '')
     setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
@@ -88,14 +91,14 @@ export function TenderDetailsModal({
   }, [tender.id, tender.outcomeReason, tender.outcomeCompetitor])
 
   const toggleChecklist = async (itemId: string) => {
-    const checklist = tender.checklist.map((item) =>
+    const nextChecklist = checklist.map((item) =>
       item.id === itemId ? { ...item, checked: !item.checked } : item,
     )
 
-    onTenderChange({ ...tender, checklist })
+    onTenderChange({ ...tender, checklist: nextChecklist })
 
     try {
-      const saved = await updateTender({ id: tender.id, patch: { checklist } }).unwrap()
+      const saved = await updateTender({ id: tender.id, patch: { checklist: nextChecklist } }).unwrap()
       onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
       onTenderChange(tender)
@@ -355,7 +358,7 @@ export function TenderDetailsModal({
                 Чек-лист документации
               </h3>
               <div className="space-y-2">
-                {tender.checklist.map((item) => (
+                {checklist.map((item) => (
                   <label
                     key={item.id}
                     className="hover:bg-[color:var(--surface-muted)] flex cursor-pointer items-start gap-3 rounded-xl p-2 transition"
@@ -453,14 +456,14 @@ export function TenderDetailsModal({
             </div>
           </section>
 
-          {tender.providedDocuments.length > 0 && (
+          {providedDocuments.length > 0 && (
             <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
               <h3 className="text-primary mb-3 flex items-center gap-2 font-semibold">
                 <FileText size={18} />
                 Предоставленные документы
               </h3>
               <div className="space-y-2">
-                {tender.providedDocuments.map((document) => (
+                {providedDocuments.map((document) => (
                   <a
                     key={`${document.href}-${document.name}`}
                     className="surface-muted flex items-center justify-between gap-3 rounded-xl p-3 text-sm font-semibold text-secondary transition hover:border-[color:var(--border-strong)]"
