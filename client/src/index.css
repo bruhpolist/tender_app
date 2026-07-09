@@ -207,11 +207,20 @@ a {
 }
 
 .tender-card--submitted {
+  border-color: #60a5fa;
+  box-shadow: var(--shadow-soft), 0 0 0 1px rgba(96, 165, 250, 0.32);
+}
+
+.tender-card--submitted:hover {
+  border-color: #2563eb;
+}
+
+.tender-card--passed {
   border-color: #34d399;
   box-shadow: var(--shadow-soft), 0 0 0 1px rgba(52, 211, 153, 0.32);
 }
 
-.tender-card--submitted:hover {
+.tender-card--passed:hover {
   border-color: #10b981;
 }
 
@@ -222,6 +231,15 @@ a {
 
 .tender-card--ready:hover {
   border-color: #f97316;
+}
+
+.tender-card--not-passed {
+  border-color: #fb7185;
+  box-shadow: var(--shadow-soft), 0 0 0 1px rgba(251, 113, 133, 0.28);
+}
+
+.tender-card--not-passed:hover {
+  border-color: #e11d48;
 }
 
 .workflow-badge {
@@ -248,15 +266,71 @@ a {
 }
 
 .workflow-badge--awaiting {
-  border-color: rgba(16, 185, 129, 0.28);
-  background: rgba(16, 185, 129, 0.13);
-  color: #047857;
+  border-color: rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.13);
+  color: #2563eb;
 }
 
 .workflow-badge--completed {
-  border-color: rgba(124, 58, 237, 0.28);
-  background: rgba(124, 58, 237, 0.12);
-  color: #6d28d9;
+  border-color: rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.13);
+  color: #2563eb;
+}
+
+.workflow-badge--passed {
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.workflow-badge--not-passed {
+  border-color: rgba(225, 29, 72, 0.3);
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
+}
+
+.statistics-chart {
+  position: relative;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.statistics-chart__bar {
+  height: 100%;
+  width: var(--chart-percent);
+  min-width: var(--chart-percent);
+  border-radius: inherit;
+  transition: width 220ms ease;
+}
+
+.statistics-chart__bar--won {
+  background: linear-gradient(90deg, #059669, #34d399);
+}
+
+.statistics-chart__bar--lost {
+  background: linear-gradient(90deg, #be123c, #fb7185);
+}
+
+.statistics-chart__icon {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+}
+
+.statistics-chart__icon--won {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.statistics-chart__icon--lost {
+  background: rgba(225, 29, 72, 0.1);
+  color: #be123c;
 }
 
 .surface-card-strong {
@@ -410,16 +484,30 @@ a {
 
 .btn-secondary.workflow-badge--awaiting,
 .btn-secondary.workflow-badge--awaiting:hover {
+  border-color: rgba(59, 130, 246, 0.34);
+  background: rgba(59, 130, 246, 0.15);
+  color: #2563eb;
+}
+
+.btn-secondary.workflow-badge--completed,
+.btn-secondary.workflow-badge--completed:hover {
+  border-color: rgba(59, 130, 246, 0.34);
+  background: rgba(59, 130, 246, 0.15);
+  color: #2563eb;
+}
+
+.btn-secondary.workflow-badge--passed,
+.btn-secondary.workflow-badge--passed:hover {
   border-color: rgba(16, 185, 129, 0.34);
   background: rgba(16, 185, 129, 0.15);
   color: #047857;
 }
 
-.btn-secondary.workflow-badge--completed,
-.btn-secondary.workflow-badge--completed:hover {
-  border-color: rgba(124, 58, 237, 0.34);
-  background: rgba(124, 58, 237, 0.14);
-  color: #6d28d9;
+.btn-secondary.workflow-badge--not-passed,
+.btn-secondary.workflow-badge--not-passed:hover {
+  border-color: rgba(225, 29, 72, 0.34);
+  background: rgba(225, 29, 72, 0.12);
+  color: #be123c;
 }
 
 .btn-icon {

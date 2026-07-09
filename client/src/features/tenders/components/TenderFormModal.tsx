@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { CircleDollarSign, FileText, Loader2, Paperclip, Save, Trash2, Upload, X } from 'lucide-react'
+import { CircleDollarSign, ExternalLink, FileText, Loader2, Paperclip, Save, Trash2, Upload, X } from 'lucide-react'
+import { CustomSelect } from '../../../components/ui/CustomSelect'
 import { Field } from '../../../components/ui/Field'
 import { ModalFrame } from '../../../components/ui/ModalFrame'
 import {
@@ -10,7 +11,7 @@ import {
   useUploadAttachmentMutation,
 } from '../../../services/tendersApi'
 import { apiUrl } from '../../../services/apiConfig'
-import type { Tender, TenderFormValues } from '../../../types/tender'
+import type { Tender, TenderFormValues, TenderSource } from '../../../types/tender'
 import { fileToBase64, formatFileSize } from '../../../utils/files'
 import {
   createEmptyTenderForm,
@@ -25,10 +26,10 @@ type TenderFormModalProps = {
   onSaved?: (tender: Tender) => void
 }
 
-const submissionMethods = [
-  { value: 'email', label: 'email' },
-  { value: 'нарочно', label: 'нарочно' },
-  { value: 'площадка', label: 'площадка' },
+const tenderSourceOptions: Array<{ value: TenderSource; label: string }> = [
+  { value: '', label: 'Не указан' },
+  { value: 'icetrade', label: 'icetrade' },
+  { value: 'goszakupki', label: 'goszakupki' },
 ]
 
 export function TenderFormModal({
@@ -168,8 +169,8 @@ export function TenderFormModal({
             <input
               required
               className="input"
-              value={values.customer}
-              onChange={(event) => setValue('customer', event.target.value)}
+              value={values.title}
+              onChange={(event) => setValue('title', event.target.value)}
             />
           </Field>
           <Field label="Срок подачи">
@@ -190,25 +191,19 @@ export function TenderFormModal({
             />
           </Field>
           <Field label="Способ подачи">
-            <select
+            <input
               className="input"
               value={values.submissionMethod}
               onChange={(event) => setValue('submissionMethod', event.target.value)}
-            >
-              <option value="">Выберите способ подачи</option>
-              {submissionMethods.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              placeholder="Адрес, email или способ подачи"
+            />
           </Field>
           <Field label="Название тендера" wide>
             <input
               required
               className="input"
-              value={values.title}
-              onChange={(event) => setValue('title', event.target.value)}
+              value={values.customer}
+              onChange={(event) => setValue('customer', event.target.value)}
             />
           </Field>
           <Field label="Заявленная стоимость">
@@ -243,6 +238,17 @@ export function TenderFormModal({
               value={values.tenderUrl}
               onChange={(event) => setValue('tenderUrl', event.target.value)}
               placeholder="https://..."
+            />
+          </Field>
+          <Field label="Сайт">
+            <CustomSelect
+              className="w-full"
+              buttonClassName="w-full"
+              menuClassName="left-0 right-auto w-full"
+              value={values.tenderSource}
+              options={tenderSourceOptions}
+              ariaLabel="Сайт"
+              onChange={(value) => setValue('tenderSource', value)}
             />
           </Field>
           <label className="surface-muted flex items-center gap-3 rounded-xl p-3 text-sm font-semibold text-secondary">
@@ -311,6 +317,29 @@ export function TenderFormModal({
             />
           </section>
         </div>
+
+        {values.providedDocuments.length > 0 && (
+          <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
+            <h3 className="text-primary mb-3 flex items-center gap-2 font-semibold">
+              <FileText size={18} />
+              Предоставленные документы
+            </h3>
+            <div className="space-y-2">
+              {values.providedDocuments.map((document) => (
+                <a
+                  key={`${document.href}-${document.name}`}
+                  className="surface-muted flex items-center justify-between gap-3 rounded-xl p-3 text-sm font-semibold text-secondary transition hover:border-[color:var(--border-strong)]"
+                  href={document.href}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="min-w-0 truncate">{document.name}</span>
+                  <ExternalLink size={15} />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
           <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

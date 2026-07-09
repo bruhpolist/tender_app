@@ -4,6 +4,7 @@ import type {
   AuthUser,
   ChecklistItem,
   Tender,
+  TenderAnalysis,
   TenderAttachment,
   TenderComment,
   TenderPayload,
@@ -23,6 +24,7 @@ type Credentials = {
 }
 
 type TechnicalProposalMode = 'base' | 'keyPoints'
+type TenderImportSource = 'icetrade' | 'goszakupki'
 
 export const tendersApi = createApi({
   reducerPath: 'tendersApi',
@@ -36,7 +38,7 @@ export const tendersApi = createApi({
       return headers
     },
   }),
-  tagTypes: ['Tender', 'User', 'Comment', 'Bookmark', 'Attachment'],
+  tagTypes: ['Tender', 'User', 'Comment', 'Bookmark', 'Attachment', 'Analysis'],
   endpoints: (builder) => ({
     register: builder.mutation<AuthResponse, Credentials>({
       query: (body) => ({
@@ -56,6 +58,10 @@ export const tendersApi = createApi({
     }),
     getMe: builder.query<AuthUser, void>({
       query: () => '/auth/me',
+      providesTags: ['User'],
+    }),
+    getUsers: builder.query<AuthUser[], void>({
+      query: () => '/auth/users',
       providesTags: ['User'],
     }),
     updateProfile: builder.mutation<AuthUser, { nickname: string }>({
@@ -90,9 +96,38 @@ export const tendersApi = createApi({
             ]
           : [{ type: 'Tender', id: 'LIST' }],
     }),
+    getTenderAnalysis: builder.query<TenderAnalysis, void>({
+      query: () => '/tenders/analysis',
+      providesTags: ['Analysis'],
+    }),
+    getAssignedTenders: builder.query<Tender[], void>({
+      query: () => '/tenders/assigned/me',
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.map(({ id }) => ({ type: 'Tender' as const, id })),
+              { type: 'Tender', id: 'ASSIGNED' },
+            ]
+          : [{ type: 'Tender', id: 'ASSIGNED' }],
+    }),
+    refreshTenderAnalysis: builder.mutation<TenderAnalysis, void>({
+      query: () => ({
+        url: '/tenders/analysis/refresh',
+        method: 'POST',
+      }),
+      invalidatesTags: ['Analysis'],
+    }),
     createTender: builder.mutation<Tender, TenderPayload>({
       query: (body) => ({
         url: '/tenders',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Bookmark', { type: 'Tender', id: 'LIST' }],
+    }),
+    importTender: builder.mutation<Tender, { source: TenderImportSource; url: string; html?: string }>({
+      query: (body) => ({
+        url: '/tenders/import',
         method: 'POST',
         body,
       }),
@@ -107,6 +142,7 @@ export const tendersApi = createApi({
       invalidatesTags: (_result, _error, { id }) => [
         { type: 'Tender', id },
         { type: 'Tender', id: 'LIST' },
+        { type: 'Tender', id: 'ASSIGNED' },
         'Bookmark',
       ],
     }),
@@ -115,14 +151,14 @@ export const tendersApi = createApi({
         url: `/tenders/${id}/archive`,
         method: 'POST',
       }),
-      invalidatesTags: ['Bookmark', { type: 'Tender', id: 'LIST' }],
+      invalidatesTags: ['Bookmark', { type: 'Tender', id: 'LIST' }, { type: 'Tender', id: 'ASSIGNED' }],
     }),
     restoreTender: builder.mutation<Tender, string>({
       query: (id) => ({
         url: `/tenders/${id}/restore`,
         method: 'POST',
       }),
-      invalidatesTags: [{ type: 'Tender', id: 'LIST' }],
+      invalidatesTags: [{ type: 'Tender', id: 'LIST' }, { type: 'Tender', id: 'ASSIGNED' }],
     }),
     deleteTender: builder.mutation<void, string>({
       query: (id) => ({
@@ -133,6 +169,7 @@ export const tendersApi = createApi({
         'Bookmark',
         { type: 'Tender', id },
         { type: 'Tender', id: 'LIST' },
+        { type: 'Tender', id: 'ASSIGNED' },
       ],
     }),
     updateChecklist: builder.mutation<
@@ -265,12 +302,17 @@ export const {
   useGetBookmarksQuery,
   useGetCommentsQuery,
   useGetMeQuery,
+  useGetUsersQuery,
+  useGetAssignedTendersQuery,
+  useGetTenderAnalysisQuery,
   useGetTendersQuery,
   useGenerateTechnicalProposalMutation,
+  useImportTenderMutation,
   useLoginMutation,
   useLogoutMutation,
   useRegisterMutation,
   useRemoveBookmarkMutation,
+  useRefreshTenderAnalysisMutation,
   useRestoreTenderMutation,
   useReorderTendersMutation,
   useUploadAttachmentMutation,

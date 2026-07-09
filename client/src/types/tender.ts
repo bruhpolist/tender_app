@@ -1,15 +1,22 @@
 export type TenderStatus = 'active' | 'archived'
+export type TenderSource = '' | 'icetrade' | 'goszakupki'
 
 export type TenderWorkflowStatus =
   | 'in_progress'
   | 'ready_to_submit'
   | 'awaiting_result'
-  | 'completed'
+  | 'passed'
+  | 'not_passed'
 
 export type ChecklistItem = {
   id: string
   title: string
   checked: boolean
+}
+
+export type ProvidedDocument = {
+  name: string
+  href: string
 }
 
 export type Tender = {
@@ -24,14 +31,20 @@ export type Tender = {
   ourPrice: number
   documents: string
   tenderUrl: string
+  tenderSource: TenderSource
   technicalProposal: string
   reduction: boolean
   isReady: boolean
   documentsReady: boolean
   workflowStatus: TenderWorkflowStatus
+  outcomeReason: string
+  outcomeCompetitor: string
+  assigneeUserId: string | null
+  assignee: Pick<AuthUser, 'id' | 'email' | 'nickname'> | null
   status: TenderStatus
   description: string
   implementationDeadline: string
+  providedDocuments: ProvidedDocument[]
   checklist: ChecklistItem[]
   position: number
   isBookmarked: boolean
@@ -50,19 +63,24 @@ export type TenderFormValues = {
   ourPrice: string
   documents: string
   tenderUrl: string
+  tenderSource: TenderSource
   technicalProposal: string
   reduction: boolean
   isReady: boolean
   documentsReady: boolean
   workflowStatus: TenderWorkflowStatus
+  outcomeReason: string
+  outcomeCompetitor: string
+  assigneeUserId: string | null
   description: string
   implementationDeadline: string
+  providedDocuments: ProvidedDocument[]
   checklist: ChecklistItem[]
 }
 
 export type TenderPayload = Omit<
   Tender,
-  'id' | 'createdAt' | 'updatedAt' | 'position' | 'isBookmarked'
+  'id' | 'createdAt' | 'updatedAt' | 'position' | 'isBookmarked' | 'assignee'
 > & {
   position?: number
 }
@@ -96,4 +114,9 @@ export type TenderAttachment = {
   mimeType: string
   size: number
   createdAt: string
+}
+
+export type TenderAnalysis = {
+  text: string
+  generatedAt: string | null
 }

@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import clsx from 'clsx'
 import {
   Archive,
   ArrowUpRight,
   Check,
+  ChevronUp,
   Download,
   ExternalLink,
   FileText,
@@ -14,8 +15,10 @@ import {
   Send,
   Trash2,
   Upload,
+  UserPlus,
 } from 'lucide-react'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
+import { CustomSelect } from '../../../components/ui/CustomSelect'
 import { InfoRow } from '../../../components/ui/InfoRow'
 import { ModalFrame } from '../../../components/ui/ModalFrame'
 import {
@@ -24,6 +27,7 @@ import {
   useDeleteTenderMutation,
   useGetAttachmentsQuery,
   useGetCommentsQuery,
+  useGetUsersQuery,
   useUpdateTenderMutation,
   useUploadAttachmentMutation,
 } from '../../../services/tendersApi'
@@ -60,16 +64,28 @@ export function TenderDetailsModal({
   const [comment, setComment] = useState('')
   const [isTechnicalProposalOpen, setIsTechnicalProposalOpen] = useState(false)
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
+  const [isWorkflowSelectOpen, setIsWorkflowSelectOpen] = useState(false)
+  const [outcomeReason, setOutcomeReason] = useState(tender.outcomeReason ?? '')
+  const [outcomeCompetitor, setOutcomeCompetitor] = useState(tender.outcomeCompetitor ?? '')
+  const [outcomeError, setOutcomeError] = useState('')
+  const [isLostOutcomeFormOpen, setIsLostOutcomeFormOpen] = useState(false)
   const [attachmentError, setAttachmentError] = useState('')
   const [updateTender, updateState] = useUpdateTenderMutation()
   const [createComment, createCommentState] = useCreateCommentMutation()
   const [uploadAttachment, uploadAttachmentState] = useUploadAttachmentMutation()
   const [deleteAttachment, deleteAttachmentState] = useDeleteAttachmentMutation()
   const [deleteTender, deleteTenderState] = useDeleteTenderMutation()
+  const { data: users = [], isLoading: isUsersLoading } = useGetUsersQuery()
   const { data: comments = [], isLoading: isCommentsLoading } = useGetCommentsQuery(tender.id)
   const { data: attachments = [], isLoading: isAttachmentsLoading } =
     useGetAttachmentsQuery(tender.id)
   const currentWorkflowStatus = getTenderWorkflowStatus(tender)
+  useEffect(() => {
+    setOutcomeReason(tender.outcomeReason ?? '')
+    setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
+    setOutcomeError('')
+    setIsLostOutcomeFormOpen(false)
+  }, [tender.id, tender.outcomeReason, tender.outcomeCompetitor])
 
   const toggleChecklist = async (itemId: string) => {
     const checklist = tender.checklist.map((item) =>
@@ -87,13 +103,79 @@ export function TenderDetailsModal({
   }
 
   const setWorkflowStatus = async (workflowStatus: TenderWorkflowStatus) => {
-    const patch = getWorkflowPatch(workflowStatus)
-    onTenderChange({ ...tender, ...patch })
+    if (workflowStatus === 'not_passed') {
+      setOutcomeReason(tender.outcomeReason ?? '')
+      setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
+      setOutcomeError('')
+      setIsLostOutcomeFormOpen(true)
+      setIsWorkflowSelectOpen(false)
+      return
+    }
+
+    const nextStatus = workflowStatus === 'passed' ? 'archived' : tender.status
+    const patch = {
+      ...getWorkflowPatch(workflowStatus),
+      outcomeReason: '',
+      outcomeCompetitor: '',
+    }
+    onTenderChange({ ...tender, ...patch, status: nextStatus })
+    setIsWorkflowSelectOpen(false)
 
     try {
       const saved = await updateTender({ id: tender.id, patch }).unwrap()
       onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
     } catch {
+      onTenderChange(tender)
+    }
+  }
+
+  const assignTender = async (assigneeUserId: string | null) => {
+    const patch = { assigneeUserId }
+    onTenderChange({
+      ...tender,
+      assigneeUserId,
+      assignee: users.find((item) => item.id === assigneeUserId) ?? null,
+    })
+
+    try {
+      const saved = await updateTender({ id: tender.id, patch }).unwrap()
+      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
+    } catch {
+      onTenderChange(tender)
+    }
+  }
+
+  const saveOutcomeReason = async () => {
+    const nextReason = outcomeReason.trim()
+    const nextCompetitor = outcomeCompetitor.trim()
+    if (!nextReason) {
+      setOutcomeError('Укажите причину проигрыша.')
+      return
+    }
+
+    if (
+      currentWorkflowStatus === 'not_passed' &&
+      nextReason === (tender.outcomeReason ?? '') &&
+      nextCompetitor === (tender.outcomeCompetitor ?? '')
+    ) {
+      return
+    }
+
+    const patch = {
+      ...getWorkflowPatch('not_passed'),
+      outcomeReason: nextReason,
+      outcomeCompetitor: nextCompetitor,
+    }
+    onTenderChange({ ...tender, ...patch, status: 'archived' })
+
+    try {
+      const saved = await updateTender({ id: tender.id, patch }).unwrap()
+      onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
+      setOutcomeError('')
+      setIsLostOutcomeFormOpen(false)
+    } catch {
+      setOutcomeReason(tender.outcomeReason ?? '')
+      setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
       onTenderChange(tender)
     }
   }
@@ -147,32 +229,69 @@ export function TenderDetailsModal({
     { status: 'in_progress', label: 'В работе' },
     { status: 'ready_to_submit', label: 'Готово' },
     { status: 'awaiting_result', label: 'Подано' },
-    { status: 'completed', label: 'Завершено' },
+  ]
+  const archiveWorkflowActions: Array<{ status: TenderWorkflowStatus; label: string }> = [
+    { status: 'passed', label: 'Выиграли' },
+    { status: 'not_passed', label: 'Проиграли' },
+  ]
+  const availableWorkflowActions = [...workflowActions, ...archiveWorkflowActions]
+  const currentWorkflowMeta = workflowStatusMeta[currentWorkflowStatus]
+  const assigneeOptions = [
+    { value: '', label: 'Не назначен' },
+    ...users.map((item) => ({
+      value: item.id,
+      label: item.nickname || item.email,
+    })),
   ]
 
   return (
     <>
       <ModalFrame
-        title={tender.customer}
+        title={tender.title}
         onClose={onClose}
         headerActions={
-          <button
-            className="btn-danger inline-flex h-fit items-center justify-center rounded-xl p-2 disabled:opacity-60"
-            type="button"
-            disabled={deleteTenderState.isLoading}
-            title="Удалить тендер"
-            aria-label="Удалить тендер"
-            onClick={() => setIsDeleteConfirmOpen(true)}
-          >
-            {deleteTenderState.isLoading ? (
-              <Loader2 className="animate-spin" size={20} />
-            ) : (
-              <Trash2 size={20} />
-            )}
-          </button>
+          <>
+            <CustomSelect
+              className="hidden sm:inline-flex"
+              buttonClassName="max-w-[19rem]"
+              menuClassName="w-72"
+              size="sm"
+              value={tender.assigneeUserId ?? ''}
+              options={assigneeOptions}
+              disabled={isUsersLoading || updateState.isLoading}
+              ariaLabel="Исполнитель"
+              icon={<UserPlus size={16} />}
+              onChange={(value) => void assignTender(value || null)}
+            />
+            <button
+              className="btn-danger inline-flex h-fit items-center justify-center rounded-xl p-2 disabled:opacity-60"
+              type="button"
+              disabled={deleteTenderState.isLoading}
+              title="Удалить тендер"
+              aria-label="Удалить тендер"
+              onClick={() => setIsDeleteConfirmOpen(true)}
+            >
+              {deleteTenderState.isLoading ? (
+                <Loader2 className="animate-spin" size={20} />
+              ) : (
+                <Trash2 size={20} />
+              )}
+            </button>
+          </>
         }
       >
         <div className="max-h-[calc(87vh-73px)] overflow-y-auto p-5">
+          <CustomSelect
+            className="mb-5 flex w-full sm:hidden"
+            buttonClassName="w-full"
+            menuClassName="left-0 right-auto w-full"
+            value={tender.assigneeUserId ?? ''}
+            options={assigneeOptions}
+            disabled={isUsersLoading || updateState.isLoading}
+            ariaLabel="Исполнитель"
+            icon={<UserPlus size={16} />}
+            onChange={(value) => void assignTender(value || null)}
+          />
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="surface-card-strong rounded-[1.15rem] p-4">
               <h3 className="text-primary mb-3 flex items-center gap-2 font-semibold">
@@ -180,6 +299,7 @@ export function TenderDetailsModal({
                 Данные заявки
               </h3>
               <InfoRow label="Заказчик" value={tender.title} />
+              <InfoRow label="Название тендера" value={tender.customer} />
               <div className="grid grid-cols-2 gap-3 border-b py-2" style={{ borderColor: 'var(--border)' }}>
                 <div>
                   <p className="text-muted text-xs font-semibold uppercase tracking-wide">Срок подачи</p>
@@ -193,6 +313,7 @@ export function TenderDetailsModal({
                 </div>
               </div>
               <InfoRow label="Способ подачи" value={tender.submissionMethod || 'Не указано'} />
+              <InfoRow label="Сайт" value={tender.tenderSource || 'Не указан'} />
               <InfoRow
                 label="Заявленная стоимость"
                 value={tender.declaredPrice > 0 ? formatCurrency(tender.declaredPrice, 'BYN') : 'Не указана'}
@@ -332,6 +453,29 @@ export function TenderDetailsModal({
             </div>
           </section>
 
+          {tender.providedDocuments.length > 0 && (
+            <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
+              <h3 className="text-primary mb-3 flex items-center gap-2 font-semibold">
+                <FileText size={18} />
+                Предоставленные документы
+              </h3>
+              <div className="space-y-2">
+                {tender.providedDocuments.map((document) => (
+                  <a
+                    key={`${document.href}-${document.name}`}
+                    className="surface-muted flex items-center justify-between gap-3 rounded-xl p-3 text-sm font-semibold text-secondary transition hover:border-[color:var(--border-strong)]"
+                    href={document.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span className="min-w-0 truncate">{document.name}</span>
+                    <ExternalLink size={15} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
             <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-primary font-semibold">Дополнительная информация</h3>
@@ -410,28 +554,109 @@ export function TenderDetailsModal({
             </form>
           </section>
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <div className="flex flex-wrap gap-2 sm:mr-auto">
-              {workflowActions.map((action) => {
-                const isActive = currentWorkflowStatus === action.status
-                const meta = workflowStatusMeta[action.status]
-
-                return (
+          {(currentWorkflowStatus === 'not_passed' || isLostOutcomeFormOpen) && (
+            <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
+              <label className="text-primary mb-2 block font-semibold" htmlFor="outcome-reason">
+                Причина
+              </label>
+              <textarea
+                id="outcome-reason"
+                className="input min-h-24 resize-y"
+                value={outcomeReason}
+                disabled={updateState.isLoading}
+                placeholder="Почему проиграли"
+                required
+                onChange={(event) => {
+                  setOutcomeReason(event.target.value)
+                  if (event.target.value.trim()) setOutcomeError('')
+                }}
+              />
+              <label className="text-primary mb-2 mt-4 block font-semibold" htmlFor="outcome-competitor">
+                Кому проиграли
+              </label>
+              <input
+                id="outcome-competitor"
+                className="input"
+                value={outcomeCompetitor}
+                disabled={updateState.isLoading}
+                placeholder="Название компании или участника"
+                onChange={(event) => setOutcomeCompetitor(event.target.value)}
+              />
+              {outcomeError && (
+                <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">
+                  {outcomeError}
+                </p>
+              )}
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                {isLostOutcomeFormOpen && (
                   <button
-                    key={action.status}
-                    className={clsx(
-                      'btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60',
-                      isActive && meta.className,
-                    )}
+                    className="btn-secondary h-10 rounded-xl px-4 text-sm font-semibold"
                     type="button"
                     disabled={updateState.isLoading}
-                    onClick={() => void setWorkflowStatus(action.status)}
+                    onClick={() => setIsLostOutcomeFormOpen(false)}
                   >
-                    <Check size={17} />
-                    {action.label}
+                    Отмена
                   </button>
-                )
-              })}
+                )}
+                <button
+                  className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
+                  type="button"
+                  disabled={updateState.isLoading}
+                  onClick={() => void saveOutcomeReason()}
+                >
+                  {updateState.isLoading && <Loader2 className="animate-spin" size={17} />}
+                  Сохранить проигрыш
+                </button>
+              </div>
+            </section>
+          )}
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <div className="relative sm:mr-auto">
+              <button
+                className={clsx(
+                  'btn-secondary inline-flex h-10 min-w-48 items-center justify-between gap-3 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-60',
+                  currentWorkflowMeta.className,
+                )}
+                type="button"
+                disabled={updateState.isLoading}
+                aria-expanded={isWorkflowSelectOpen}
+                onClick={() => setIsWorkflowSelectOpen((value) => !value)}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Check size={17} />
+                  {currentWorkflowMeta.label}
+                </span>
+                <ChevronUp
+                  className={clsx('transition', isWorkflowSelectOpen && 'rotate-180')}
+                  size={17}
+                />
+              </button>
+
+              {isWorkflowSelectOpen && (
+                <div className="surface-card-strong absolute bottom-full left-0 z-20 mb-2 w-full min-w-56 overflow-hidden rounded-xl p-1 shadow-xl">
+                  {availableWorkflowActions.map((action) => {
+                    const isActive = currentWorkflowStatus === action.status
+                    const meta = workflowStatusMeta[action.status]
+
+                    return (
+                      <button
+                        key={action.status}
+                        className={clsx(
+                          'flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-semibold transition hover:bg-[color:var(--surface-muted)] disabled:opacity-60',
+                          isActive ? meta.className : 'text-secondary',
+                        )}
+                        type="button"
+                        disabled={updateState.isLoading}
+                        onClick={() => void setWorkflowStatus(action.status)}
+                      >
+                        {action.label}
+                        {isActive && <Check size={16} />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
             <button className="btn-secondary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold" type="button" onClick={onEdit}>
               <ArrowUpRight size={17} />

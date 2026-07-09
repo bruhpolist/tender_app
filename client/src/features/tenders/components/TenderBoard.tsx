@@ -15,11 +15,13 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
 } from '@dnd-kit/sortable'
-import { ArrowUpDown, Archive, Banknote, CalendarDays, Loader2, Plus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Archive, ArrowUpDown, Banknote, CalendarDays, Loader2, Plus, X } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BoardState } from '../../../components/ui/BoardState'
+import { CustomSelect } from '../../../components/ui/CustomSelect'
 import type { Tender, TenderStatus } from '../../../types/tender'
+import { getTenderWorkflowStatus } from '../lib/workflowStatus'
 import { TenderCard, TenderCardOverlay } from './TenderCard'
 import { TenderTabs } from './TenderTabs'
 
@@ -41,7 +43,21 @@ type TenderBoardProps = {
   onReorder: (status: TenderStatus, ids: string[]) => void
 }
 
+type FilterMode = 'in_progress' | 'ready_to_submit' | 'awaiting_result' | 'passed' | 'not_passed' | 'date'
 type SortMode = 'manual' | 'date' | 'declaredPrice' | 'ourPrice'
+
+const filterOptions: Array<{ value: FilterMode; label: string }> = [
+  { value: 'in_progress', label: 'В работе' },
+  { value: 'ready_to_submit', label: 'Готово' },
+  { value: 'awaiting_result', label: 'Подано' },
+  { value: 'date', label: 'По дате' },
+]
+
+const archiveFilterOptions: Array<{ value: FilterMode; label: string }> = [
+  ...filterOptions,
+  { value: 'passed', label: 'Выигранные' },
+  { value: 'not_passed', label: 'Проигранные' },
+]
 
 export function TenderBoard({
   tab,
@@ -61,14 +77,22 @@ export function TenderBoard({
   onReorder,
 }: TenderBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [filterMode, setFilterMode] = useState<FilterMode>('date')
   const [sortMode, setSortMode] = useState<SortMode>('manual')
+  const currentFilterOptions = tab === 'archived' ? archiveFilterOptions : filterOptions
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
   const activeTender = activeId ? tenders.find((tender) => tender.id === activeId) ?? null : null
-  const sortedTenders = sortTenders(tenders, sortMode)
+  const visibleTenders = filterTenders(tenders, filterMode)
+
+  useEffect(() => {
+    if (tab === 'active' && (filterMode === 'passed' || filterMode === 'not_passed')) {
+      setFilterMode('date')
+    }
+  }, [filterMode, tab])
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(String(event.active.id))
@@ -79,9 +103,9 @@ export function TenderBoard({
     setActiveId(null)
     if (!over || active.id === over.id) return
 
-    const oldIndex = sortedTenders.findIndex((tender) => tender.id === active.id)
-    const newIndex = sortedTenders.findIndex((tender) => tender.id === over.id)
-    const next = arrayMove(sortedTenders, oldIndex, newIndex)
+    const oldIndex = visibleTenders.findIndex((tender) => tender.id === active.id)
+    const newIndex = visibleTenders.findIndex((tender) => tender.id === over.id)
+    const next = arrayMove(visibleTenders, oldIndex, newIndex)
     onReorder(tab, next.map((tender) => tender.id))
   }
 
@@ -99,7 +123,17 @@ export function TenderBoard({
               ? 'Перетаскивайте карточки или сортируйте по полю'
               : 'Архив завершенных тендеров'}
           </span>
-          <div className="inline-flex rounded-xl p-1" style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
+          <CustomSelect
+            className="w-full sm:w-auto"
+            buttonClassName="w-full min-w-44 sm:w-auto"
+            menuClassName="left-0 right-auto w-full sm:w-56"
+            size="sm"
+            value={filterMode}
+            options={currentFilterOptions}
+            ariaLabel="Фильтр тендеров"
+            onChange={setFilterMode}
+          />
+          <div className="hidden rounded-xl p-1" style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
             <SortButton
               active={sortMode === 'manual'}
               title="Ручная сортировка"
@@ -136,16 +170,16 @@ export function TenderBoard({
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
-          onDragStart={sortMode === 'manual' ? handleDragStart : undefined}
-          onDragCancel={sortMode === 'manual' ? handleDragCancel : undefined}
-          onDragEnd={sortMode === 'manual' ? handleDragEnd : undefined}
+          onDragStart={handleDragStart}
+          onDragCancel={handleDragCancel}
+          onDragEnd={handleDragEnd}
         >
           <SortableContext
-            items={sortedTenders.map((tender) => tender.id)}
+            items={visibleTenders.map((tender) => tender.id)}
             strategy={rectSortingStrategy}
           >
             <div className="grid items-stretch gap-4 pt-4 sm:grid-cols-2 xl:grid-cols-3">
-              {sortedTenders.map((tender, index) => (
+              {visibleTenders.map((tender, index) => (
                 <TenderCard
                   key={tender.id}
                   tender={tender}
@@ -154,7 +188,7 @@ export function TenderBoard({
                   canBookmark={canBookmark}
                   reduction={tender.reduction}
                   isActiveDrag={activeId === tender.id}
-                  sortable={sortMode === 'manual'}
+                  sortable={false}
                   onArchive={() => onArchiveTender(tender)}
                   onDelete={() => onDeleteTender(tender)}
                   onToggleBookmark={() => onToggleBookmark(tender)}
@@ -180,7 +214,7 @@ export function TenderBoard({
             </DragOverlay>,
             document.body,
           )}
-          {sortedTenders.length === 0 && (
+          {visibleTenders.length === 0 && (
             <BoardState
               icon={tab === 'active' ? <Plus /> : <Archive />}
               title={tab === 'active' ? 'Активных тендеров пока нет' : 'Архив пуст'}
@@ -223,34 +257,16 @@ function SortButton({
   )
 }
 
-function sortTenders(tenders: Tender[], sortMode: SortMode) {
+function filterTenders(tenders: Tender[], filterMode: FilterMode) {
   const next = [...tenders]
 
-  if (sortMode === 'manual') {
-    return next
+  if (filterMode === 'date') {
+    return next.sort((left, right) => compareDate(left.deadline, right.deadline) || left.position - right.position)
   }
 
-  return next.sort((left, right) => {
-    if (sortMode === 'date') {
-      return compareDate(left.deadline, right.deadline) || left.position - right.position
-    }
-
-    if (sortMode === 'declaredPrice') {
-      return compareNumber(left.declaredPrice, right.declaredPrice) || left.position - right.position
-    }
-
-    if (sortMode === 'ourPrice') {
-      return compareNumber(left.ourPrice, right.ourPrice) || left.position - right.position
-    }
-
-    return 0
-  })
+  return next.filter((tender) => getTenderWorkflowStatus(tender) === filterMode)
 }
 
 function compareDate(left: string, right: string) {
   return new Date(left).getTime() - new Date(right).getTime()
-}
-
-function compareNumber(left: number, right: number) {
-  return left - right
 }

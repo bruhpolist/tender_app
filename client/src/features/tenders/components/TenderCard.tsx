@@ -65,7 +65,11 @@ function TenderCardView({
     <article
       className={clsx(
         'surface-card animate-card-enter flex h-full flex-col rounded-[1.15rem] p-4 text-left transition hover:-translate-y-1 hover:shadow-md',
-        workflowStatus === 'awaiting_result' || workflowStatus === 'completed'
+        workflowStatus === 'not_passed'
+          ? 'tender-card--not-passed'
+          : workflowStatus === 'passed'
+          ? 'tender-card--passed'
+          : workflowStatus === 'awaiting_result'
           ? 'tender-card--submitted'
           : workflowStatus === 'ready_to_submit'
             ? 'tender-card--ready'
@@ -99,9 +103,9 @@ function TenderCardView({
             {workflowMeta.label}
           </span>
           <h2 className="line-clamp-2 text-lg font-semibold leading-6 text-primary">
-            {tender.customer}
+            {tender.title}
           </h2>
-          <p className="text-muted mt-1 truncate text-sm">{tender.title}</p>
+          <p className="text-muted mt-1 truncate text-sm">{tender.customer}</p>
         </button>
         <div className="flex items-center gap-2">
           {reduction && (

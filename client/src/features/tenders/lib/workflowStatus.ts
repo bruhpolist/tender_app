@@ -18,9 +18,13 @@ export const workflowStatusMeta: Record<TenderWorkflowStatus, WorkflowStatusMeta
     label: 'Ожидание результата',
     className: 'workflow-badge--awaiting',
   },
-  completed: {
-    label: 'Завершено',
-    className: 'workflow-badge--completed',
+  passed: {
+    label: 'Выиграли',
+    className: 'workflow-badge--passed',
+  },
+  not_passed: {
+    label: 'Проиграли',
+    className: 'workflow-badge--not-passed',
   },
 }
 
