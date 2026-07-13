@@ -298,7 +298,10 @@ tenderRouter.patch('/:id', async (req, res, next) => {
       ...payload,
     }
     const shouldArchiveForOutcome =
-      payload.workflowStatus === 'passed' || payload.workflowStatus === 'not_passed'
+      payload.workflowStatus === 'passed' ||
+      payload.workflowStatus === 'not_passed' ||
+      payload.workflowStatus === 'not_held' ||
+      payload.workflowStatus === 'cancelled'
 
     if (shouldArchiveForOutcome) {
       merged.status = 'archived'

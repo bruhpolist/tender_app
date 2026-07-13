@@ -1,5 +1,6 @@
 import {
   Archive,
+  Ban,
   BarChart3,
   BriefcaseBusiness,
   ClipboardCheck,
@@ -36,6 +37,8 @@ type TenderStats = {
   submitted: number
   won: number
   lost: number
+  notHeld: number
+  cancelled: number
 }
 
 const statisticsTabs: Array<{ value: StatisticsTab; label: string }> = [
@@ -102,6 +105,8 @@ export function TenderStatistics({ tenders, onOpenTender }: TenderStatisticsProp
           <StatTile label="Подано" value={stats.submitted} icon={<FileCheck2 size={18} />} />
           <StatTile label="Выиграли" value={stats.won} icon={<Trophy size={18} />} />
           <StatTile label="Проиграли" value={stats.lost} icon={<XCircle size={18} />} />
+          <StatTile label="Не состоялся" value={stats.notHeld} icon={<Archive size={18} />} />
+          <StatTile label="Отменен" value={stats.cancelled} icon={<Ban size={18} />} />
         </div>
       </section>
 
@@ -465,6 +470,8 @@ function getTenderStats(tenders: Tender[]): TenderStats {
       if (workflowStatus === 'awaiting_result') acc.submitted += 1
       if (workflowStatus === 'passed') acc.won += 1
       if (workflowStatus === 'not_passed') acc.lost += 1
+      if (workflowStatus === 'not_held') acc.notHeld += 1
+      if (workflowStatus === 'cancelled') acc.cancelled += 1
 
       return acc
     },
@@ -475,6 +482,8 @@ function getTenderStats(tenders: Tender[]): TenderStats {
       submitted: 0,
       won: 0,
       lost: 0,
+      notHeld: 0,
+      cancelled: 0,
     },
   )
 }

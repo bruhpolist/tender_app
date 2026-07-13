@@ -19,6 +19,8 @@ export const tenderWorkflowStatusSchema = z.enum([
   'awaiting_result',
   'passed',
   'not_passed',
+  'not_held',
+  'cancelled',
 ])
 
 export const tenderPayloadSchema = z.object({

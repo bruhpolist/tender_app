@@ -7,6 +7,8 @@ export type TenderWorkflowStatus =
   | 'awaiting_result'
   | 'passed'
   | 'not_passed'
+  | 'not_held'
+  | 'cancelled'
 
 export type ChecklistItem = {
   id: string

@@ -52,6 +52,8 @@ type TenderDetailsModalProps = {
   onDeleted: () => void
 }
 
+const terminalWorkflowStatuses: TenderWorkflowStatus[] = ['passed', 'not_passed', 'not_held', 'cancelled']
+
 export function TenderDetailsModal({
   tender,
   user,
@@ -115,7 +117,7 @@ export function TenderDetailsModal({
       return
     }
 
-    const nextStatus = workflowStatus === 'passed' ? 'archived' : tender.status
+    const nextStatus = terminalWorkflowStatuses.includes(workflowStatus) ? 'archived' : tender.status
     const patch = {
       ...getWorkflowPatch(workflowStatus),
       outcomeReason: '',
@@ -236,6 +238,8 @@ export function TenderDetailsModal({
   const archiveWorkflowActions: Array<{ status: TenderWorkflowStatus; label: string }> = [
     { status: 'passed', label: 'Выиграли' },
     { status: 'not_passed', label: 'Проиграли' },
+    { status: 'not_held', label: 'Не состоялся' },
+    { status: 'cancelled', label: 'Отменен' },
   ]
   const availableWorkflowActions = [...workflowActions, ...archiveWorkflowActions]
   const currentWorkflowMeta = workflowStatusMeta[currentWorkflowStatus]

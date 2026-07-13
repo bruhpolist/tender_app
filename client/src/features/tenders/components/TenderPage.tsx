@@ -11,6 +11,7 @@ import {
 } from '../../../services/tendersApi'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import type { AuthUser, Tender, TenderStatus } from '../../../types/tender'
+import { workflowStatusMeta } from '../lib/workflowStatus'
 import { TenderBoard } from './TenderBoard'
 import { TenderDetailsModal } from './TenderDetailsModal'
 import { TenderFormModal } from './TenderFormModal'
@@ -20,10 +21,21 @@ import { TenderStatistics } from './TenderStatistics'
 
 type FormMode = 'create' | 'edit' | null
 type PageTab = 'tenders' | 'statistics'
+type LegendStatus = keyof typeof workflowStatusMeta
 
 type TenderPageProps = {
   user: AuthUser
 }
+
+const statusLegend: LegendStatus[] = [
+  'in_progress',
+  'ready_to_submit',
+  'awaiting_result',
+  'passed',
+  'not_passed',
+  'not_held',
+  'cancelled',
+]
 
 export function TenderPage({ user }: TenderPageProps) {
   const [pageTab, setPageTab] = useState<PageTab>('tenders')
@@ -94,6 +106,24 @@ export function TenderPage({ user }: TenderPageProps) {
         onCreateTender={() => setFormMode('create')}
         onImportTender={() => setIsImportOpen(true)}
       />
+
+      <section className="status-map">
+        <div className="status-map__header">
+          <p className="status-map__eyebrow">Цветовая карта</p>
+          <h2 className="status-map__title">Пульс тендеров</h2>
+        </div>
+        <div className="status-map__rail">
+          {statusLegend.map((status) => {
+            const meta = workflowStatusMeta[status]
+
+            return (
+              <span key={status} className={clsx('workflow-badge status-map__badge', meta.className)}>
+                {meta.label}
+              </span>
+            )
+          })}
+        </div>
+      </section>
 
       <div className="inline-flex w-full rounded-xl p-1 sm:w-fit" style={{ background: 'var(--surface-muted)', border: '1px solid var(--border)' }}>
         <PageTabButton active={pageTab === 'tenders'} onClick={() => setPageTab('tenders')}>

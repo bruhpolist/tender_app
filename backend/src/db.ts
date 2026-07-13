@@ -55,7 +55,7 @@ export async function initDb() {
       reduction BOOLEAN NOT NULL DEFAULT false,
       is_ready BOOLEAN NOT NULL DEFAULT false,
       documents_ready BOOLEAN NOT NULL DEFAULT false,
-      workflow_status TEXT NOT NULL CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed')) DEFAULT 'in_progress',
+      workflow_status TEXT NOT NULL CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed', 'not_held', 'cancelled')) DEFAULT 'in_progress',
       outcome_reason TEXT NOT NULL DEFAULT '',
       outcome_competitor TEXT NOT NULL DEFAULT '',
       assignee_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -186,7 +186,7 @@ export async function initDb() {
   await pool.query(`
     ALTER TABLE tenders
     ADD CONSTRAINT tenders_workflow_status_check
-    CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed'));
+    CHECK (workflow_status IN ('in_progress', 'ready_to_submit', 'awaiting_result', 'passed', 'not_passed', 'not_held', 'cancelled'));
   `)
 
   await pool.query(`

@@ -10,7 +10,7 @@ import {
   useUpdateProfileMutation,
 } from '../services/tendersApi'
 import { clearAuthToken } from '../services/authToken'
-import type { AuthUser, Tender } from '../types/tender'
+import type { AuthUser, Tender, TenderWorkflowStatus } from '../types/tender'
 import { formatCurrency, formatDate } from '../utils/format'
 import { navigate } from '../utils/navigation'
 import { TenderDetailsModal } from '../features/tenders/components/TenderDetailsModal'
@@ -21,7 +21,7 @@ type ProfilePageProps = {
   user: AuthUser
 }
 
-type AssignedTab = 'all' | 'in_progress' | 'ready_to_submit' | 'awaiting_result' | 'passed' | 'not_passed'
+type AssignedTab = 'all' | TenderWorkflowStatus
 
 const assignedTabs: Array<{ status: AssignedTab; label: string }> = [
   { status: 'all', label: 'Все' },
@@ -30,6 +30,8 @@ const assignedTabs: Array<{ status: AssignedTab; label: string }> = [
   { status: 'awaiting_result', label: 'Подано' },
   { status: 'passed', label: 'Выигранные' },
   { status: 'not_passed', label: 'Проигранные' },
+  { status: 'not_held', label: 'Не состоялся' },
+  { status: 'cancelled', label: 'Отменен' },
 ]
 
 export function ProfilePage({ user }: ProfilePageProps) {

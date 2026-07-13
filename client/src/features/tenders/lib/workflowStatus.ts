@@ -26,6 +26,14 @@ export const workflowStatusMeta: Record<TenderWorkflowStatus, WorkflowStatusMeta
     label: 'Проиграли',
     className: 'workflow-badge--not-passed',
   },
+  not_held: {
+    label: 'Не состоялся',
+    className: 'workflow-badge--not-held',
+  },
+  cancelled: {
+    label: 'Отменен',
+    className: 'workflow-badge--cancelled',
+  },
 }
 
 export function isTenderWorkflowStatus(value: unknown): value is TenderWorkflowStatus {

@@ -68,6 +68,10 @@ function TenderCardView({
         'surface-card animate-card-enter flex h-full flex-col rounded-[1.15rem] p-4 text-left transition hover:-translate-y-1 hover:shadow-md',
         workflowStatus === 'not_passed'
           ? 'tender-card--not-passed'
+          : workflowStatus === 'not_held'
+          ? 'tender-card--not-held'
+          : workflowStatus === 'cancelled'
+          ? 'tender-card--cancelled'
           : workflowStatus === 'passed'
           ? 'tender-card--passed'
           : workflowStatus === 'awaiting_result'

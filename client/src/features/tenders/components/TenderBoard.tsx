@@ -20,7 +20,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { BoardState } from '../../../components/ui/BoardState'
 import { CustomSelect } from '../../../components/ui/CustomSelect'
-import type { Tender, TenderStatus } from '../../../types/tender'
+import type { Tender, TenderStatus, TenderWorkflowStatus } from '../../../types/tender'
 import { getTenderWorkflowStatus } from '../lib/workflowStatus'
 import { TenderCard, TenderCardOverlay } from './TenderCard'
 import { TenderTabs } from './TenderTabs'
@@ -43,7 +43,7 @@ type TenderBoardProps = {
   onReorder: (status: TenderStatus, ids: string[]) => void
 }
 
-type FilterMode = 'in_progress' | 'ready_to_submit' | 'awaiting_result' | 'passed' | 'not_passed' | 'date'
+type FilterMode = TenderWorkflowStatus | 'date'
 type SortMode = 'manual' | 'date' | 'declaredPrice' | 'ourPrice'
 
 const filterOptions: Array<{ value: FilterMode; label: string }> = [
@@ -57,7 +57,11 @@ const archiveFilterOptions: Array<{ value: FilterMode; label: string }> = [
   ...filterOptions,
   { value: 'passed', label: 'Выигранные' },
   { value: 'not_passed', label: 'Проигранные' },
+  { value: 'not_held', label: 'Не состоялся' },
+  { value: 'cancelled', label: 'Отмененные' },
 ]
+
+const terminalFilterModes: TenderWorkflowStatus[] = ['passed', 'not_passed', 'not_held', 'cancelled']
 
 export function TenderBoard({
   tab,
@@ -89,7 +93,7 @@ export function TenderBoard({
   const visibleTenders = filterTenders(tenders, filterMode)
 
   useEffect(() => {
-    if (tab === 'active' && (filterMode === 'passed' || filterMode === 'not_passed')) {
+    if (tab === 'active' && terminalFilterModes.includes(filterMode as TenderWorkflowStatus)) {
       setFilterMode('date')
     }
   }, [filterMode, tab])

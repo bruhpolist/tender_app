@@ -62,7 +62,9 @@ function normalizeWorkflowStatus(value: unknown, row: QueryResultRow) {
     value === 'ready_to_submit' ||
     value === 'awaiting_result' ||
     value === 'passed' ||
-    value === 'not_passed'
+    value === 'not_passed' ||
+    value === 'not_held' ||
+    value === 'cancelled'
   ) {
     return value
   }
