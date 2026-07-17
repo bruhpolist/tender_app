@@ -57,13 +57,14 @@ export type ParsedTenderPayload = {
 export async function parseTenderFromUrl({ source, url, html: providedHtml }: ImportPayload): Promise<ParsedTenderPayload> {
   const normalizedUrl = url.trim()
   const html = providedHtml?.trim() || (await fetchTenderHtml(normalizedUrl))
-  const resolvedSource = detectTenderSource(normalizedUrl) ?? detectTenderSourceFromHtml(html) ?? source
+  const pageUrl = normalizedUrl || extractTenderUrlFromHtml(html)
+  const resolvedSource = detectTenderSource(pageUrl) ?? detectTenderSourceFromHtml(html) ?? source
   const parsed = resolvedSource === 'icetrade'
-    ? parseIcetrade(html, normalizedUrl, resolvedSource)
-    : parseGoszakupki(html, normalizedUrl, resolvedSource)
+    ? parseIcetrade(html, pageUrl, resolvedSource)
+    : parseGoszakupki(html, pageUrl, resolvedSource)
 
   if (!parsed.customer || !parsed.deadline) {
-    throw createTenderParseError(html, normalizedUrl, resolvedSource, parsed)
+    throw createTenderParseError(html, pageUrl, resolvedSource, parsed)
   }
 
   return parsed
@@ -92,6 +93,34 @@ function detectTenderSourceFromHtml(html: string) {
   }
 
   return null
+}
+
+function extractTenderUrlFromHtml(html: string) {
+  const candidates = [
+    html.match(/\bREQUEST_FROM["'][^>]*\bvalue=["']([^"']+)["']/i)?.[1],
+    html.match(/<form\b[^>]*\baction=["']([^"']*\/tenders\/all\/view\/\d+[^"']*)["']/i)?.[1],
+    html.match(/\bhref=["']([^"']*\/tenders\/all\/view\/\d+[^"']*)["']/i)?.[1],
+    html.match(/https?:\/\/icetrade\.by\/tenders\/all\/view\/\d+/i)?.[0],
+    html.match(/\/tenders\/all\/view\/\d+/i)?.[0],
+  ]
+
+  for (const candidate of candidates) {
+    const url = normalizeExtractedTenderUrl(candidate)
+    if (url) return url
+  }
+
+  return ''
+}
+
+function normalizeExtractedTenderUrl(value?: string) {
+  if (!value) return ''
+
+  const decoded = decodeHtml(value.trim())
+  try {
+    return new URL(decoded, 'https://icetrade.by').toString()
+  } catch {
+    return ''
+  }
 }
 
 async function fetchTenderHtml(url: string) {
