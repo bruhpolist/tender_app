@@ -11,11 +11,13 @@ import {
   Loader2,
   MessageSquare,
   Paperclip,
+  Pencil,
   RotateCcw,
   Send,
   Trash2,
   Upload,
   UserPlus,
+  X,
 } from 'lucide-react'
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { CustomSelect } from '../../../components/ui/CustomSelect'
@@ -28,6 +30,7 @@ import {
   useGetAttachmentsQuery,
   useGetCommentsQuery,
   useGetUsersQuery,
+  useUpdateCommentMutation,
   useUpdateTenderMutation,
   useUploadAttachmentMutation,
 } from '../../../services/tendersApi'
@@ -71,9 +74,14 @@ export function TenderDetailsModal({
   const [outcomeCompetitor, setOutcomeCompetitor] = useState(tender.outcomeCompetitor ?? '')
   const [outcomeError, setOutcomeError] = useState('')
   const [isLostOutcomeFormOpen, setIsLostOutcomeFormOpen] = useState(false)
+  const [isLostOutcomeEditing, setIsLostOutcomeEditing] = useState(false)
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null)
+  const [editingCommentBody, setEditingCommentBody] = useState('')
+  const [commentError, setCommentError] = useState('')
   const [attachmentError, setAttachmentError] = useState('')
   const [updateTender, updateState] = useUpdateTenderMutation()
   const [createComment, createCommentState] = useCreateCommentMutation()
+  const [updateComment, updateCommentState] = useUpdateCommentMutation()
   const [uploadAttachment, uploadAttachmentState] = useUploadAttachmentMutation()
   const [deleteAttachment, deleteAttachmentState] = useDeleteAttachmentMutation()
   const [deleteTender, deleteTenderState] = useDeleteTenderMutation()
@@ -90,6 +98,10 @@ export function TenderDetailsModal({
     setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
     setOutcomeError('')
     setIsLostOutcomeFormOpen(false)
+    setIsLostOutcomeEditing(false)
+    setEditingCommentId(null)
+    setEditingCommentBody('')
+    setCommentError('')
   }, [tender.id, tender.outcomeReason, tender.outcomeCompetitor])
 
   const toggleChecklist = async (itemId: string) => {
@@ -163,6 +175,8 @@ export function TenderDetailsModal({
       nextReason === (tender.outcomeReason ?? '') &&
       nextCompetitor === (tender.outcomeCompetitor ?? '')
     ) {
+      setIsLostOutcomeFormOpen(false)
+      setIsLostOutcomeEditing(false)
       return
     }
 
@@ -178,6 +192,7 @@ export function TenderDetailsModal({
       onTenderChange({ ...saved, submissionMethod: tender.submissionMethod })
       setOutcomeError('')
       setIsLostOutcomeFormOpen(false)
+      setIsLostOutcomeEditing(false)
     } catch {
       setOutcomeReason(tender.outcomeReason ?? '')
       setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
@@ -221,8 +236,53 @@ export function TenderDetailsModal({
     const body = comment.trim()
     if (!body) return
 
-    await createComment({ tenderId: tender.id, body }).unwrap()
-    setComment('')
+    setCommentError('')
+    try {
+      await createComment({ tenderId: tender.id, body }).unwrap()
+      setComment('')
+    } catch {
+      setCommentError('Не удалось отправить комментарий.')
+    }
+  }
+
+  const startCommentEditing = (commentId: string, body: string) => {
+    setEditingCommentId(commentId)
+    setEditingCommentBody(body)
+    setCommentError('')
+  }
+
+  const cancelCommentEditing = () => {
+    setEditingCommentId(null)
+    setEditingCommentBody('')
+    setCommentError('')
+  }
+
+  const saveCommentEditing = async (commentId: string) => {
+    const body = editingCommentBody.trim()
+    if (!body) return
+
+    setCommentError('')
+    try {
+      await updateComment({ tenderId: tender.id, commentId, body }).unwrap()
+      cancelCommentEditing()
+    } catch {
+      setCommentError('Не удалось сохранить комментарий.')
+    }
+  }
+
+  const startLostOutcomeEditing = () => {
+    setOutcomeReason(tender.outcomeReason ?? '')
+    setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
+    setOutcomeError('')
+    setIsLostOutcomeEditing(true)
+  }
+
+  const cancelLostOutcomeEditing = () => {
+    setOutcomeReason(tender.outcomeReason ?? '')
+    setOutcomeCompetitor(tender.outcomeCompetitor ?? '')
+    setOutcomeError('')
+    setIsLostOutcomeFormOpen(false)
+    setIsLostOutcomeEditing(false)
   }
 
   const handleDeleteTender = async () => {
@@ -519,25 +579,81 @@ export function TenderDetailsModal({
                     <p className="text-primary text-sm font-semibold">
                       {item.author.nickname || item.author.email}
                     </p>
-                    <time className="text-muted text-xs">
-                      {new Intl.DateTimeFormat('ru-RU', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }).format(new Date(item.createdAt))}
-                    </time>
+                    <div className="flex items-center gap-2">
+                      <time className="text-muted text-xs">
+                        {new Intl.DateTimeFormat('ru-RU', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        }).format(new Date(item.createdAt))}
+                        {item.updatedAt !== item.createdAt && ' · изменено'}
+                      </time>
+                      {item.author.id === user.id && editingCommentId !== item.id && (
+                        <button
+                          className="btn-icon inline-flex size-8 items-center justify-center rounded-lg disabled:opacity-60"
+                          type="button"
+                          title="Редактировать комментарий"
+                          aria-label="Редактировать комментарий"
+                          disabled={updateCommentState.isLoading}
+                          onClick={() => startCommentEditing(item.id, item.body)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <p className="text-secondary mt-2 whitespace-pre-wrap text-sm leading-6">
-                    {item.body}
-                  </p>
+                  {editingCommentId === item.id ? (
+                    <div className="mt-3 flex flex-col gap-3">
+                      <textarea
+                        className="input min-h-24 resize-y"
+                        value={editingCommentBody}
+                        disabled={updateCommentState.isLoading}
+                        onChange={(event) => setEditingCommentBody(event.target.value)}
+                      />
+                      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                        <button
+                          className="btn-secondary inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold"
+                          type="button"
+                          disabled={updateCommentState.isLoading}
+                          onClick={cancelCommentEditing}
+                        >
+                          <X size={16} />
+                          Отмена
+                        </button>
+                        <button
+                          className="btn-primary inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold disabled:opacity-60"
+                          type="button"
+                          disabled={updateCommentState.isLoading || !editingCommentBody.trim()}
+                          onClick={() => void saveCommentEditing(item.id)}
+                        >
+                          {updateCommentState.isLoading ? (
+                            <Loader2 className="animate-spin" size={16} />
+                          ) : (
+                            <Check size={16} />
+                          )}
+                          Сохранить
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-secondary mt-2 whitespace-pre-wrap text-sm leading-6">
+                      {item.body}
+                    </p>
+                  )}
                 </article>
               ))}
               {!isCommentsLoading && comments.length === 0 && (
                 <p className="text-muted text-sm">Комментариев пока нет.</p>
               )}
             </div>
+
+            {commentError && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">
+                {commentError}
+              </p>
+            )}
 
             <form className="mt-4 flex flex-col gap-3" onSubmit={handleCommentSubmit}>
               <textarea
@@ -563,58 +679,92 @@ export function TenderDetailsModal({
 
           {(currentWorkflowStatus === 'not_passed' || isLostOutcomeFormOpen) && (
             <section className="surface-card-strong mt-5 rounded-[1.15rem] p-4">
-              <label className="text-primary mb-2 block font-semibold" htmlFor="outcome-reason">
-                Причина
-              </label>
-              <textarea
-                id="outcome-reason"
-                className="input min-h-24 resize-y"
-                value={outcomeReason}
-                disabled={updateState.isLoading}
-                placeholder="Почему проиграли"
-                required
-                onChange={(event) => {
-                  setOutcomeReason(event.target.value)
-                  if (event.target.value.trim()) setOutcomeError('')
-                }}
-              />
-              <label className="text-primary mb-2 mt-4 block font-semibold" htmlFor="outcome-competitor">
-                Кому проиграли
-              </label>
-              <input
-                id="outcome-competitor"
-                className="input"
-                value={outcomeCompetitor}
-                disabled={updateState.isLoading}
-                placeholder="Название компании или участника"
-                onChange={(event) => setOutcomeCompetitor(event.target.value)}
-              />
-              {outcomeError && (
-                <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">
-                  {outcomeError}
-                </p>
-              )}
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                {isLostOutcomeFormOpen && (
+              <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-primary font-semibold">Причина проигрыша</h3>
+                {currentWorkflowStatus === 'not_passed' && !isLostOutcomeFormOpen && !isLostOutcomeEditing && (
                   <button
-                    className="btn-secondary h-10 rounded-xl px-4 text-sm font-semibold"
+                    className="btn-secondary inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold"
                     type="button"
                     disabled={updateState.isLoading}
-                    onClick={() => setIsLostOutcomeFormOpen(false)}
+                    onClick={startLostOutcomeEditing}
                   >
-                    Отмена
+                    <Pencil size={16} />
+                    Редактировать
                   </button>
                 )}
-                <button
-                  className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
-                  type="button"
-                  disabled={updateState.isLoading}
-                  onClick={() => void saveOutcomeReason()}
-                >
-                  {updateState.isLoading && <Loader2 className="animate-spin" size={17} />}
-                  Сохранить проигрыш
-                </button>
               </div>
+
+              {currentWorkflowStatus === 'not_passed' && !isLostOutcomeFormOpen && !isLostOutcomeEditing ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-muted text-xs font-semibold uppercase tracking-wide">Комментарий</p>
+                    <p className="text-secondary mt-1 whitespace-pre-wrap text-sm leading-6">
+                      {tender.outcomeReason || 'Причина проигрыша не указана.'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted text-xs font-semibold uppercase tracking-wide">Кому проиграли</p>
+                    <p className="text-secondary mt-1 text-sm">
+                      {tender.outcomeCompetitor || 'Не указано'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <label className="text-primary mb-2 block font-semibold" htmlFor="outcome-reason">
+                    Комментарий
+                  </label>
+                  <textarea
+                    id="outcome-reason"
+                    className="input min-h-24 resize-y"
+                    value={outcomeReason}
+                    disabled={updateState.isLoading}
+                    placeholder="Почему проиграли"
+                    required
+                    onChange={(event) => {
+                      setOutcomeReason(event.target.value)
+                      if (event.target.value.trim()) setOutcomeError('')
+                    }}
+                  />
+                  <label className="text-primary mb-2 mt-4 block font-semibold" htmlFor="outcome-competitor">
+                    Кому проиграли
+                  </label>
+                  <input
+                    id="outcome-competitor"
+                    className="input"
+                    value={outcomeCompetitor}
+                    disabled={updateState.isLoading}
+                    placeholder="Название компании или участника"
+                    onChange={(event) => setOutcomeCompetitor(event.target.value)}
+                  />
+                  {outcomeError && (
+                    <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">
+                      {outcomeError}
+                    </p>
+                  )}
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    {(isLostOutcomeFormOpen || isLostOutcomeEditing) && (
+                      <button
+                        className="btn-secondary h-10 rounded-xl px-4 text-sm font-semibold"
+                        type="button"
+                        disabled={updateState.isLoading}
+                        onClick={cancelLostOutcomeEditing}
+                      >
+                        Отмена
+                      </button>
+                    )}
+                  <button
+                    className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
+                    type="button"
+                    disabled={updateState.isLoading}
+                    onClick={() => void saveOutcomeReason()}
+                  >
+                    {updateState.isLoading && <Loader2 className="animate-spin" size={17} />}
+                    Сохранить проигрыш
+                  </button>
+                  </div>
+                </>
+              )}
             </section>
           )}
 

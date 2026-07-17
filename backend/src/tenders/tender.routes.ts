@@ -528,6 +528,41 @@ tenderRouter.post('/:id/comments', optionalAuth, requireAuth, async (req, res, n
   }
 })
 
+tenderRouter.patch('/:id/comments/:commentId', optionalAuth, requireAuth, async (req, res, next) => {
+  try {
+    const { id } = idSchema.parse({ id: req.params.id })
+    const { id: commentId } = idSchema.parse({ id: req.params.commentId })
+    const payload = commentSchema.parse(req.body)
+    const result = await pool.query(
+      `
+        UPDATE tender_comments
+        SET body = $1, updated_at = now()
+        WHERE id = $2 AND tender_id = $3 AND user_id = $4
+        RETURNING *
+      `,
+      [payload.body, commentId, id, req.user!.id],
+    )
+
+    if (!result.rowCount) {
+      res.status(404).json({ message: 'Comment not found' })
+      return
+    }
+
+    const commentWithUser = await pool.query(
+      `
+        SELECT c.*, u.email, u.nickname
+        FROM tender_comments c
+        JOIN users u ON u.id = c.user_id
+        WHERE c.id = $1
+      `,
+      [result.rows[0].id],
+    )
+    res.json(mapComment(commentWithUser.rows[0]))
+  } catch (error) {
+    next(error)
+  }
+})
+
 tenderRouter.get('/:id/attachments', async (req, res, next) => {
   try {
     const { id } = idSchema.parse(req.params)

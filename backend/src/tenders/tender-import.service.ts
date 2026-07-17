@@ -55,24 +55,41 @@ export type ParsedTenderPayload = {
 }
 
 export async function parseTenderFromUrl({ source, url, html: providedHtml }: ImportPayload): Promise<ParsedTenderPayload> {
-  const html = providedHtml?.trim() || (await fetchTenderHtml(url))
-  const resolvedSource = detectTenderSource(url) ?? source
+  const normalizedUrl = url.trim()
+  const html = providedHtml?.trim() || (await fetchTenderHtml(normalizedUrl))
+  const resolvedSource = detectTenderSource(normalizedUrl) ?? detectTenderSourceFromHtml(html) ?? source
   const parsed = resolvedSource === 'icetrade'
-    ? parseIcetrade(html, url, resolvedSource)
-    : parseGoszakupki(html, url, resolvedSource)
+    ? parseIcetrade(html, normalizedUrl, resolvedSource)
+    : parseGoszakupki(html, normalizedUrl, resolvedSource)
 
   if (!parsed.customer || !parsed.deadline) {
-    throw createTenderParseError(html, url, resolvedSource, parsed)
+    throw createTenderParseError(html, normalizedUrl, resolvedSource, parsed)
   }
 
   return parsed
 }
 
 function detectTenderSource(url: string) {
+  if (!url) return null
+
   const hostname = new URL(url).hostname.toLowerCase()
 
   if (hostname.includes('goszakupki.by')) return 'goszakupki'
   if (hostname.includes('icetrade.by')) return 'icetrade'
+
+  return null
+}
+
+function detectTenderSourceFromHtml(html: string) {
+  const normalizedHtml = html.toLowerCase()
+
+  if (normalizedHtml.includes('goszakupki.by') || normalizedHtml.includes('lot-description')) {
+    return 'goszakupki'
+  }
+
+  if (normalizedHtml.includes('icetrade.by') || normalizedHtml.includes('lots_list')) {
+    return 'icetrade'
+  }
 
   return null
 }

@@ -14,14 +14,16 @@ export function TenderImportModal({ onClose, onImported }: TenderImportModalProp
   const [error, setError] = useState('')
   const [importTender, importState] = useImportTenderMutation()
   const isParsing = importState.isLoading
+  const canSubmit = Boolean(url.trim() || html.trim())
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
+    if (!canSubmit) return
 
     try {
       const tender = await importTender({
-        source: detectImportSource(url),
+        source: detectImportSource(url, html),
         url: url.trim(),
         html: html.trim() || undefined,
       }).unwrap()
@@ -66,7 +68,6 @@ export function TenderImportModal({ onClose, onImported }: TenderImportModalProp
                 Вставьте ссылку на тендер
               </span>
               <input
-                required
                 className="input"
                 type="url"
                 value={url}
@@ -103,7 +104,7 @@ export function TenderImportModal({ onClose, onImported }: TenderImportModalProp
               <button
                 className="btn-primary inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60"
                 type="submit"
-                disabled={isParsing || !url.trim()}
+                disabled={isParsing || !canSubmit}
               >
                 {isParsing ? <Loader2 className="animate-spin" size={17} /> : <Plus size={17} />}
                 Добавить
@@ -116,7 +117,9 @@ export function TenderImportModal({ onClose, onImported }: TenderImportModalProp
   )
 }
 
-function detectImportSource(url: string) {
-  const normalizedUrl = url.toLowerCase()
-  return normalizedUrl.includes('goszakupki.by') ? 'goszakupki' : 'icetrade'
+function detectImportSource(url: string, html: string) {
+  const value = `${url}\n${html}`.toLowerCase()
+  return value.includes('goszakupki.by') || value.includes('lot-description')
+    ? 'goszakupki'
+    : 'icetrade'
 }

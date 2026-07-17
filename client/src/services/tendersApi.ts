@@ -246,6 +246,19 @@ export const tendersApi = createApi({
         { type: 'Comment', id: tenderId },
       ],
     }),
+    updateComment: builder.mutation<
+      TenderComment,
+      { tenderId: string; commentId: string; body: string }
+    >({
+      query: ({ tenderId, commentId, body }) => ({
+        url: `/tenders/${tenderId}/comments/${commentId}`,
+        method: 'PATCH',
+        body: { body },
+      }),
+      invalidatesTags: (_result, _error, { tenderId }) => [
+        { type: 'Comment', id: tenderId },
+      ],
+    }),
     getAttachments: builder.query<TenderAttachment[], string>({
       query: (tenderId) => `/tenders/${tenderId}/attachments`,
       providesTags: (_result, _error, tenderId) => [{ type: 'Attachment', id: tenderId }],
@@ -317,6 +330,7 @@ export const {
   useReorderTendersMutation,
   useUploadAttachmentMutation,
   useUpdateChecklistMutation,
+  useUpdateCommentMutation,
   useUpdatePasswordMutation,
   useUpdateProfileMutation,
   useUpdateTenderMutation,

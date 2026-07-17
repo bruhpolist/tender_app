@@ -105,6 +105,9 @@ export const technicalProposalGenerationSchema = z.object({
 
 export const tenderImportSchema = z.object({
   source: z.enum(['icetrade', 'goszakupki']),
-  url: z.string().url(),
-  html: z.string().optional(),
+  url: z.string().trim().url().or(z.literal('')).default(''),
+  html: z.string().trim().optional(),
+}).refine((payload) => payload.url || payload.html, {
+  message: 'URL or HTML is required',
+  path: ['url'],
 })
