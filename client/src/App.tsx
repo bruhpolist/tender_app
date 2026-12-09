@@ -1,3 +1,4 @@
+import { CatalogPage } from './pages/CatalogPage'
 import { useEffect } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { TenderPage } from './features/tenders/components/TenderPage'
@@ -55,6 +56,7 @@ function App() {
       {pathname === '/login' && <AuthPage mode="login" />}
       {pathname === '/profile' && user && <ProfilePage user={user} />}
       {pathname === '/' && user && <TenderPage user={user} />}
+      {pathname === '/catalog' && user && <CatalogPage />}
     </>
   )
 }

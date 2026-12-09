@@ -28,13 +28,14 @@ export function AppHeader({ user, theme, onThemeChange }: AppHeaderProps) {
             <span className="logo-mark__dot" />
             <span className="logo-mark__text">TB</span>
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 hidden sm:block">
             <span className="logo-title block truncate">TenderBoard</span>
             <span className="logo-subtitle block truncate">workspace</span>
           </span>
         </button>
 
         <div className="flex items-center gap-2">
+          {user && <nav aria-label="Разделы приложения" className="flex gap-3 text-sm sm:gap-5 sm:mr-4"><button type="button" onClick={() => navigate('/')}>Доска</button><button type="button" onClick={() => navigate('/catalog')}>Тендеры</button></nav>}
           <div className="theme-switcher" role="group" aria-label="Переключение темы">
             {themeOptions.map(({ value, label, icon: Icon }) => (
               <button
