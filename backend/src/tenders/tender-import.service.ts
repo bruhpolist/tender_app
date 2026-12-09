@@ -1,3 +1,5 @@
+import { assertTenderPage } from './source-response'
+import { createGunzip, createInflate, createBrotliDecompress } from 'zlib'
 import type { z } from 'zod'
 import { randomUUID } from 'crypto'
 import { lookup as systemDnsLookup } from 'dns'
@@ -123,15 +125,17 @@ function normalizeExtractedTenderUrl(value?: string) {
   }
 }
 
-async function fetchTenderHtml(url: string) {
+export async function fetchTenderHtml(url: string, signal?: AbortSignal) {
+  signal?.throwIfAborted()
   let lastError: unknown = null
 
   for (const candidateUrl of getRequestCandidates(url)) {
     const rejectUnauthorized = !shouldSkipCertificateCheck(candidateUrl)
 
     try {
-      return await fetchTenderHtmlWithGet(candidateUrl, rejectUnauthorized)
+      return await fetchTenderHtmlWithGet(candidateUrl, rejectUnauthorized, 0, signal)
     } catch (error) {
+      signal?.throwIfAborted()
       lastError = error
 
       if (!rejectUnauthorized || !isCertificateError(error)) {
@@ -139,8 +143,9 @@ async function fetchTenderHtml(url: string) {
       }
 
       try {
-        return await fetchTenderHtmlWithGet(candidateUrl, false)
+        return await fetchTenderHtmlWithGet(candidateUrl, false, 0, signal)
       } catch (fallbackError) {
+        signal?.throwIfAborted()
         lastError = fallbackError
       }
     }
@@ -149,7 +154,7 @@ async function fetchTenderHtml(url: string) {
   throw normalizeRequestError(lastError)
 }
 
-function fetchTenderHtmlWithGet(url: string, rejectUnauthorized = true, redirectCount = 0): Promise<string> {
+function fetchTenderHtmlWithGet(url: string, rejectUnauthorized = true, redirectCount = 0, signal?: AbortSignal): Promise<string> {
   if (redirectCount > 5) {
     return Promise.reject(Object.assign(new Error('Too many redirects while fetching tender page'), { statusCode: 502 }))
   }
@@ -172,6 +177,7 @@ function fetchTenderHtmlWithGet(url: string, rejectUnauthorized = true, redirect
       requestUrl,
       {
         method: 'GET',
+        signal,
         family: 4,
         lookup: (hostname: string, options: DnsLookupOptions, callback: DnsLookupCallback) =>
           lookupWithDnsFallback(hostname, options, callback, diagnostics),
@@ -193,33 +199,42 @@ function fetchTenderHtmlWithGet(url: string, rejectUnauthorized = true, redirect
         if (statusCode >= 300 && statusCode < 400 && location) {
           res.resume()
           diagnostics.events.push(`redirect:${statusCode}:${location}`)
-          resolve(fetchTenderHtmlWithGet(new URL(location, requestUrl).toString(), rejectUnauthorized, redirectCount + 1))
-          return
-        }
-
-        if (statusCode < 200 || statusCode >= 300) {
-          res.resume()
-          reject(createHttpStatusError(statusCode, diagnostics))
+          resolve(fetchTenderHtmlWithGet(new URL(location, requestUrl).toString(), rejectUnauthorized, redirectCount + 1, signal))
           return
         }
 
         diagnostics.stage = 'response:body'
-        res.setEncoding('utf8')
+        res.on('error', reject)
+        const encoding=String(res.headers['content-encoding'] ?? '').toLowerCase()
+        const decoder=encoding==='gzip'?createGunzip():encoding==='deflate'?createInflate():encoding==='br'?createBrotliDecompress():null
+        const stream=decoder?res.pipe(decoder):res
+        stream.on('error',reject)
+        stream.setEncoding('utf8')
         let body = ''
-        res.on('data', (chunk) => {
+        stream.on('data', (chunk) => {
           body += chunk
         })
-        res.on('end', () => {
+        stream.on('end', () => {
           diagnostics.stage = 'response:end'
           diagnostics.elapsedMs = Date.now() - startedAt
           diagnostics.response = {
             ...diagnostics.response,
             bodyLength: body.length,
           }
-          resolve(body)
+          try {
+            assertTenderPage(body)
+            if(statusCode < 200 || statusCode >= 300)throw createHttpStatusError(statusCode,diagnostics)
+            resolve(body)
+          } catch(error) {reject(Object.assign(error as Error,{diagnostics}))}
         })
       },
     )
+
+    // Bound DNS/connect/TLS as well as an already-connected socket's idle time.
+    const requestDeadline = setTimeout(() => {
+      req.destroy(createTenderRequestError('Tender page request timed out', { code: 'ETIMEDOUT' }, diagnostics))
+    }, 45000)
+    req.once('close', () => clearTimeout(requestDeadline))
 
     req.on('socket', (socket) => {
       diagnostics.stage = 'socket:assigned'
@@ -598,12 +613,13 @@ function basePayload({
     description: '',
     implementationDeadline,
     providedDocuments,
-    checklist: [
-      { id: randomUUID(), title: 'Подготовить заявку', checked: false },
-      { id: randomUUID(), title: 'Проверить документы', checked: false },
-      { id: randomUUID(), title: 'Согласовать стоимость', checked: false },
-    ],
+    checklist: createTenderChecklist(),
   }
+}
+
+export function createTenderChecklist() {
+  return ['Подготовить заявку', 'Проверить документы', 'Согласовать стоимость']
+    .map((title) => ({ id: randomUUID(), title, checked: false }))
 }
 
 function createTenderParseError(
