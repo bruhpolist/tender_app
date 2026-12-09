@@ -34,11 +34,17 @@ export function CustomSelect<TValue extends string>({
 }: CustomSelectProps<TValue>) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
   const buttonId = useId()
   const selectedOption = options.find((option) => option.value === value) ?? options[0]
 
   useEffect(() => {
     if (!isOpen) return
+
+    const root = rootRef.current
+    const current = root?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')
+      ?? root?.querySelector<HTMLElement>('[role="option"]')
+    current?.focus()
 
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -49,6 +55,7 @@ export function CustomSelect<TValue extends string>({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false)
+        if (rootRef.current?.contains(document.activeElement)) triggerRef.current?.focus()
       }
     }
 
@@ -62,8 +69,15 @@ export function CustomSelect<TValue extends string>({
   }, [isOpen])
 
   return (
-    <div ref={rootRef} className={clsx('relative inline-flex min-w-0', className)}>
+    <div
+      ref={rootRef}
+      className={clsx('relative inline-flex min-w-0', className)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false)
+      }}
+    >
       <button
+        ref={triggerRef}
         id={buttonId}
         className={clsx(
           'inline-flex min-w-0 items-center gap-2 rounded-xl border text-left font-semibold shadow-sm transition focus:border-[color:var(--accent)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60',
@@ -77,6 +91,12 @@ export function CustomSelect<TValue extends string>({
         aria-expanded={isOpen}
         disabled={disabled}
         onClick={() => setIsOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            setIsOpen(true)
+          }
+        }}
       >
         {icon && <span className="shrink-0 text-[color:var(--accent)]">{icon}</span>}
         <span className="min-w-0 truncate">{selectedOption?.label ?? ''}</span>
@@ -95,6 +115,19 @@ export function CustomSelect<TValue extends string>({
           style={{ borderColor: 'var(--border)' }}
           role="listbox"
           aria-labelledby={buttonId}
+          onKeyDown={(event) => {
+            const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'))
+            const current = options.indexOf(document.activeElement as HTMLButtonElement)
+            let target: HTMLButtonElement | undefined
+            if (event.key === 'ArrowDown') target = options[Math.min(options.length - 1, current + 1)]
+            if (event.key === 'ArrowUp') target = options[Math.max(0, current - 1)]
+            if (event.key === 'Home') target = options[0]
+            if (event.key === 'End') target = options.at(-1)
+            if (target) {
+              event.preventDefault()
+              target.focus()
+            }
+          }}
         >
           {options.map((option) => {
             const isSelected = option.value === value
@@ -108,10 +141,12 @@ export function CustomSelect<TValue extends string>({
                 )}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={isSelected}
                 onClick={() => {
                   onChange(option.value)
                   setIsOpen(false)
+                  triggerRef.current?.focus()
                 }}
               >
                 <span className="min-w-0 truncate">{option.label}</span>
