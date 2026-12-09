@@ -1,6 +1,7 @@
 import type { QueryResultRow } from 'pg'
 
 function mapDateOnly(value: unknown) {
+  if (value == null) return ''
   if (value instanceof Date) {
     const year = value.getFullYear()
     const month = String(value.getMonth() + 1).padStart(2, '0')

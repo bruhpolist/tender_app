@@ -53,7 +53,7 @@ export const tenderPayloadSchema = z.object({
 
 export const tenderPatchSchema = z.object({
   customer: z.string().min(1).optional(),
-  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')).optional(),
   deadlineTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).or(z.literal('')).optional(),
   submissionMethod: z.string().trim().optional(),
   title: z.string().min(1).optional(),

@@ -71,6 +71,12 @@ export async function initDb() {
   `)
 
   await pool.query(`
+    ALTER TABLE tenders ALTER COLUMN deadline DROP NOT NULL;
+    ALTER TABLE tenders ADD COLUMN IF NOT EXISTS catalog_id UUID;
+    CREATE UNIQUE INDEX IF NOT EXISTS tenders_catalog_id ON tenders(catalog_id);
+  `)
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS tender_comments (
       id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
       tender_id UUID NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,

@@ -355,7 +355,7 @@ tenderRouter.patch('/:id', async (req, res, next) => {
       `,
       [
         merged.customer,
-        merged.deadline,
+        merged.deadline || null,
         merged.deadlineTime,
         merged.submissionMethod,
         merged.title,
