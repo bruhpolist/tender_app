@@ -9,7 +9,9 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test:catalog": "tsx --test tests/catalog.test.ts tests/firefox-capture.test.ts tests/firefox-background.test.ts",
+    "test:catalog:db": "tsx --test --test-concurrency=1 tests/catalog.db.test.ts tests/catalog.sync.test.ts tests/catalog.bulk.db.test.ts tests/firefox-bridge.db.test.ts tests/catalog.telegram.db.test.ts"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

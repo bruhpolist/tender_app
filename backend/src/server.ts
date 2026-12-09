@@ -1,8 +1,14 @@
+import { browserBridgeRouter } from './catalog/browser-bridge'
+import { initCatalogDb } from './catalog/catalog.db'
+import { catalogRouter } from './catalog/catalog.routes'
+import { startCatalogAssessmentWorker } from './catalog/catalog-assessments'
+import { startCatalogTelegram } from './catalog/catalog-telegram'
+import { abortCatalogOnShutdown, startCatalogScheduler } from './catalog/catalog.service'
 import cors from 'cors'
 import express, { type ErrorRequestHandler } from 'express'
 import { ZodError } from 'zod'
 import { config } from './config'
-import { dbReady, initDb } from './db'
+import { dbReady, initDb, pool } from './db'
 import { authRouter } from './auth/auth.routes'
 import { tenderRouter } from './tenders/tender.routes'
 import { startTenderAnalysisScheduler } from './tenders/tender-analysis.service'
@@ -32,6 +38,8 @@ app.use('/api', (_req, res, next) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/tenders', tenderRouter)
+app.use('/api/catalog/browser', browserBridgeRouter)
+app.use('/api/catalog', catalogRouter)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   console.error('API error:', error)
@@ -83,7 +91,7 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
 app.use(errorHandler)
 
 const startServer = () => {
-  app.listen(config.port, () => {
+  return app.listen(config.port, () => {
     console.log(`Tender API is running on http://localhost:${config.port}`)
   })
 }
@@ -97,8 +105,12 @@ async function initializeDatabaseWithRetry() {
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       await initDb()
+      await initCatalogDb()
       console.log('Database initialized successfully')
       startTenderAnalysisScheduler()
+      startCatalogScheduler()
+      startCatalogAssessmentWorker()
+      startCatalogTelegram()
       return
     } catch (error) {
       console.error(`Failed to initialize database (attempt ${attempt}/${maxAttempts})`, error)
@@ -111,7 +123,25 @@ async function initializeDatabaseWithRetry() {
   }
 }
 
-startServer()
+const httpServer = startServer()
+let shuttingDown = false
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => {
+    if (shuttingDown) return
+    shuttingDown = true
+    abortCatalogOnShutdown()
+    httpServer.close()
+    const deadline = setTimeout(() => process.exit(1), 5000)
+    deadline.unref()
+    void pool.end().then(() => {
+      clearTimeout(deadline)
+      process.exit(0)
+    }).catch((error) => {
+      console.error('Ошибка остановки API:', error.message)
+      process.exit(1)
+    })
+  })
+}
 
 void initializeDatabaseWithRetry().catch((error) => {
   console.error('Database initialization failed after retries', error)
