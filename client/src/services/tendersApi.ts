@@ -133,6 +133,10 @@ export const tendersApi = createApi({
       }),
       invalidatesTags: ['Bookmark', { type: 'Tender', id: 'LIST' }],
     }),
+    importCatalogTender: builder.mutation<{ boardTenderId: string; created: boolean }, string>({
+      query: (id) => ({ url: `/catalog/${id}/board`, method: 'POST' }),
+      invalidatesTags: (_result, error) => error ? [] : [{ type: 'Tender', id: 'LIST' }],
+    }),
     updateTender: builder.mutation<Tender, { id: string; patch: Partial<TenderPayload> }>({
       query: ({ id, patch }) => ({
         url: `/tenders/${id}`,
@@ -321,6 +325,7 @@ export const {
   useGetTendersQuery,
   useGenerateTechnicalProposalMutation,
   useImportTenderMutation,
+  useImportCatalogTenderMutation,
   useLoginMutation,
   useLogoutMutation,
   useRegisterMutation,

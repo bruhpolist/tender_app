@@ -6,11 +6,11 @@ export const formatCurrency = (value: number, currency: 'RUB' | 'BYN' = 'RUB') =
   }).format(value)
 
 export const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('ru-RU', {
+  value ? new Intl.DateTimeFormat('ru-RU', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(`${value}T00:00:00`))
+  }).format(new Date(`${value}T00:00:00`)) : 'Не указан'
 
 export const toNumber = (value: string) =>
   Number(value.replace(/\s/g, '').replace(',', '.')) || 0

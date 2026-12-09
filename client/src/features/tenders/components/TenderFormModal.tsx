@@ -175,7 +175,7 @@ export function TenderFormModal({
           </Field>
           <Field label="Срок подачи">
             <input
-              required
+              required={mode === 'create'}
               className="input"
               type="date"
               value={values.deadline}

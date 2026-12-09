@@ -42,10 +42,21 @@ export function TenderPage({ user }: TenderPageProps) {
   const [tab, setTab] = useState<TenderStatus>('active')
   const [formMode, setFormMode] = useState<FormMode>(null)
   const [isImportOpen, setIsImportOpen] = useState(false)
-  const [selectedTender, setSelectedTender] = useState<Tender | null>(null)
+  const [selection, setSelection] = useState<Tender | null>(null)
+  const [linkedTenderId, setLinkedTenderId] = useState(() => new URLSearchParams(window.location.search).get('tender'))
   const [deleteCandidate, setDeleteCandidate] = useState<Tender | null>(null)
 
   const { data = [], isLoading, isError, refetch } = useGetTendersQuery()
+  const selectedTender = selection ?? data.find((tender) => tender.id === linkedTenderId) ?? null
+  function setSelectedTender(tender: Tender | null) {
+    if (linkedTenderId) {
+      setLinkedTenderId(null)
+      const url = new URL(window.location.href)
+      url.searchParams.delete('tender')
+      window.history.replaceState(window.history.state, '', url)
+    }
+    setSelection(tender)
+  }
   const [archiveTender, archiveState] = useArchiveTenderMutation()
   const [restoreTender, restoreState] = useRestoreTenderMutation()
   const [deleteTender, deleteState] = useDeleteTenderMutation()
