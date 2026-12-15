@@ -1,73 +1,34 @@
-# React + TypeScript + Vite
+# Клиент Tender Board
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite. Запросы к рабочей доске и аккаунту выполняются через RTK Query; страница каталога также использует прямые запросы. Интерфейс оформлен Tailwind CSS и CSS-переменными темы, перетаскивание — через dnd-kit.
 
-Currently, two official plugins are available:
+Установка зависимостей выполняется из корня монорепозитория: `npm ci`. Для работы нужен запущенный API и PostgreSQL — см. [основной README](../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Команды из корня
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev-client
+npm run build --workspace client
+npm run lint --workspace client
+npm run preview --workspace client
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Dev-сервер доступен на `http://localhost:5173`, `/api` проксируется на `http://localhost:4000`. Для другого API задайте `VITE_API_URL` в `client/.env.local`, например `VITE_API_URL=http://localhost:4001`. Значение должно быть без `/api` и завершающего `/`. Настройка встраивается при сборке; proxy Vite не действует в `preview` и опубликованной сборке.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Структура
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+| Путь в `src/` | Назначение |
+|---|---|
+| `App.tsx` | Выбор страницы по pathname и проверка сессии |
+| `pages/` | Каталог, регистрация/вход и профиль |
+| `features/tenders/components/` | Доска, карточки и модальные окна |
+| `features/tenders/lib/` | Подготовка формы, статусы и чтение потока ИИ |
+| `services/` | RTK Query API, URL и токен |
+| `components/ui/` | Общие элементы интерфейса |
+| `types/tender.ts` | Типы API доски и аккаунта |
+| `hooks/`, `utils/` | Навигация, тема, форматирование и файлы |
+| `store.ts` | Redux store и middleware RTK Query |
+
+Маршруты: `/`, `/catalog`, `/profile`, `/login`, `/register`. Навигация реализована собственными `usePathname` и `navigate`; при размещении нужен SPA fallback на `index.html`. Токен хранится в `localStorage` (`tender_app_token`), тема управляется `useTheme`.
+
+[Настройки](../docs/configuration.md) · [API](../docs/api.md) · [Развёртывание и проверки](../docs/development.md)
