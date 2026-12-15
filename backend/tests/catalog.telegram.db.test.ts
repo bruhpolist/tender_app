@@ -6,10 +6,32 @@ import { initCatalogDb } from '../src/catalog/catalog.db'
 import { minskDate, type Listing } from '../src/catalog/catalog.parser'
 import { saveListing } from '../src/catalog/catalog.service'
 import { deliverTelegramNotification } from '../src/catalog/catalog-telegram'
-import { softwareTenderReason } from '../src/catalog/software-tender'
-import { assessCatalogTender, CloudAssessmentUnavailable, type AdvisorTender } from '../src/catalog/catalog-advisor'
+import { softwareTenderReason, supplyOnlyTenderReason } from '../src/catalog/software-tender'
+import { analyzeCatalogTender, assessCatalogTender, CloudAssessmentUnavailable, type AdvisorTender } from '../src/catalog/catalog-advisor'
 import { pollTelegramCommands } from '../src/catalog/catalog-telegram-commands'
-import { processCatalogAssessment, queueCatalogAssessment } from '../src/catalog/catalog-assessments'
+import { processCatalogAssessment, queueCatalogAssessment, reconcileSupplyOnlyApprovals } from '../src/catalog/catalog-assessments'
+
+test('purchases and renewals without software work cannot get a positive assessment', async () => {
+  for (const [title, description] of [
+    ['Закупка программного обеспечения'],
+    ['Закупка ноутбуков для разработки приложений'],
+    ['Закупка CRM', 'Поставка лицензий без внедрения и доработки.'],
+    ['Продление сертификата электронной подписи'],
+    ['Закупка услуг по продлению лицензий ПО'],
+  ] as const) {
+    const result = await analyzeCatalogTender({
+      title, description, customer: '', price: null, currency: '', deadline: null, procedure: null,
+    }, async () => { throw new Error('Supply-only tenders should not require a model call') })
+    assert.equal(result.verdict, 'skip', title)
+  }
+  for (const [title, description] of [
+    ['Закупка услуг по разработке сайта'],
+    ['Закупка из одного источника услуг технической поддержки и доработки электронной системы'],
+    ['Закупка оборудования, включая разработку веб-приложений'],
+    ['Закупка CRM', 'В предмет входят внедрение и перенос данных.'],
+    ['Продление лицензий CRM', 'Также предусмотрена доработка системы.'],
+  ] as const) assert.equal(supplyOnlyTenderReason(title, description), null, title)
+})
 
 test('advisor falls back from Cloudflare to OpenRouter and skips Cloudflare until daily quota resets', async (t) => {
   const timeouts: number[] = []
@@ -213,6 +235,12 @@ test('discovery queues one Telegram message for a cross-post and retries a faile
       assert.equal((await pool.query(`SELECT count(*)::int AS n FROM procurement_catalog
         WHERE external_id IN ($1,$2) AND ai_assessment->>'verdict'='review'`,
         [externalId, externalId + '1'])).rows[0].n, 2)
+      const { rows: [renewal] } = await pool.query(`
+        UPDATE procurement_catalog SET ai_assessment='{"verdict":"review"}'
+        WHERE source='icetrade' AND external_id=$1 RETURNING id
+      `, [externalId + '1'])
+      assert.ok(await reconcileSupplyOnlyApprovals())
+      assert.equal((await pool.query('SELECT ai_assessment FROM procurement_catalog WHERE id=$1', [renewal.id])).rows[0].ai_assessment.verdict, 'skip')
       const initial = await pool.query('SELECT * FROM procurement_telegram_outbox')
       assert.equal(initial.rowCount, 1)
       const sent: { chat_id: string; text: string }[] = []

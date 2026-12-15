@@ -2,9 +2,27 @@ import { config } from '../config'
 import { pool } from '../db'
 import {
   analyzeCatalogTender, CloudAssessmentUnavailable, formatCatalogAssessment,
-  hasCatalogCloudAdvisor, type AdvisorTender, type CatalogAssessment,
+  hasCatalogCloudAdvisor, supplyOnlyAssessment, type AdvisorTender, type CatalogAssessment,
 } from './catalog-advisor'
 import { listingNotification } from './catalog-telegram'
+
+export async function reconcileSupplyOnlyApprovals() {
+  const { rows } = await pool.query<{ id: string; title: string; description: string | null }>(`
+    SELECT id,title,description FROM procurement_catalog WHERE ai_assessment->>'verdict'='review'
+  `)
+  const exclusions = rows.flatMap((card) => {
+    const assessment = supplyOnlyAssessment(card)
+    return assessment ? [{ ...card, assessment }] : []
+  })
+  if (!exclusions.length) return 0
+  const updated = await pool.query(`
+    UPDATE procurement_catalog c SET ai_assessment=e.assessment,ai_assessed_at=now()
+    FROM jsonb_to_recordset($1::jsonb) AS e(id uuid,title text,description text,assessment jsonb)
+    WHERE c.id=e.id AND c.title=e.title AND c.description IS NOT DISTINCT FROM e.description
+      AND c.ai_assessment->>'verdict'='review'
+  `, [JSON.stringify(exclusions)])
+  return updated.rowCount ?? 0
+}
 
 export async function queueCatalogAssessment(id: string) {
   await pool.query(`

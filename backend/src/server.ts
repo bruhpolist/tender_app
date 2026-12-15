@@ -1,7 +1,7 @@
 import { browserBridgeRouter } from './catalog/browser-bridge'
 import { initCatalogDb } from './catalog/catalog.db'
 import { catalogRouter } from './catalog/catalog.routes'
-import { startCatalogAssessmentWorker } from './catalog/catalog-assessments'
+import { reconcileSupplyOnlyApprovals, startCatalogAssessmentWorker } from './catalog/catalog-assessments'
 import { startCatalogTelegram } from './catalog/catalog-telegram'
 import { abortCatalogOnShutdown, startCatalogScheduler } from './catalog/catalog.service'
 import cors from 'cors'
@@ -106,6 +106,7 @@ async function initializeDatabaseWithRetry() {
     try {
       await initDb()
       await initCatalogDb()
+      await reconcileSupplyOnlyApprovals()
       console.log('Database initialized successfully')
       startTenderAnalysisScheduler()
       startCatalogScheduler()

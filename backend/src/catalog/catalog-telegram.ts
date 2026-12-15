@@ -69,10 +69,11 @@ export async function deliverTelegramNotification(
              'deliveryTerms',c.delivery_terms
            ) END AS tender
        FROM procurement_telegram_outbox q LEFT JOIN procurement_catalog c ON c.id=q.tender_id
-       WHERE (q.sent_at IS NULL AND q.next_attempt_at <= now() AND (
+       WHERE (c.ai_assessment->>'verdict') IS DISTINCT FROM 'skip' AND (
+             (q.sent_at IS NULL AND q.next_attempt_at <= now() AND (
                 q.assessment IS NOT NULL OR c.id IS NULL OR c.description_checked_at IS NOT NULL
                 OR q.created_at <= now() - interval '5 minutes'))
-          OR (q.sent_at IS NOT NULL AND q.telegram_message_id IS NOT NULL AND q.assessment_retry_at <= now())
+          OR (q.sent_at IS NOT NULL AND q.telegram_message_id IS NOT NULL AND q.assessment_retry_at <= now()))
        ORDER BY (q.sent_at IS NOT NULL),
          CASE WHEN q.sent_at IS NULL THEN q.next_attempt_at ELSE q.assessment_retry_at END,q.created_at
        LIMIT 1 FOR UPDATE OF q SKIP LOCKED`)
